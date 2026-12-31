@@ -92,17 +92,37 @@ class RecognitionService:
         if requested_model == "auto" and not validate_model(model_dir, model, cancel_file, load=False).get("valid"):
             if validate_model(model_dir, "small", cancel_file, load=False).get("valid"):
                 model, profile_detail = "small", f"{profile.name}（導入済み small を使用）"
-        device = str(payload.get("device", "auto")) if str(payload.get("device", "auto")) != "auto" else profile.device
-        compute_type = str(payload.get("compute_type", "auto")) if str(payload.get("compute_type", "auto")) != "auto" else profile.compute_type
+        from .compute import select, _choices
+        mode = payload.get("compute_mode","standard")
+        requested = str(payload.get("device","auto"))
+        if model not in ("tiny","base","small","medium","large-v3"):
+            raise AttError("FAT_SPEECH_MODEL_INVALID","未対応モデル")
+        device, compute_type, gpu_index = select(model_dir/model,requested,
+            int(payload.get("gpu_index",-1)),mode,lambda msg: emit("status",message="Whisper "+msg))
+        explicit = payload.get("compute_type","auto")
+        if explicit != "auto" and device == requested:
+            compute_type = explicit
         language_value = str(payload.get("language", "auto"))
         dictionary = str(payload.get("dictionary", ""))
         options = RecognitionOptions(model, None if language_value == "auto" else language_value, device, compute_type,
                                      True, model_dir, False, False, cancel_file,
-                                     profile.beam_size, 5, 0.0, True, False,
-                                     build_initial_prompt(dictionary.split(",")), profile.cpu_threads)
+                                     {"fast":1,"quality":8}.get(mode,profile.beam_size), 5, 0.0, True, False,
+                                     build_initial_prompt(dictionary.split(",")), profile.cpu_threads, gpu_index)
         emit("progress", stage="profile", value=24, message=f"認識プロファイル: {profile_detail}", profile=profile.name, device=device, compute_type=compute_type, model=model)
-        segments, language = FasterWhisperRecognizer(options).recognize(wav_path, total_seconds)
-        collected = list(segments)
+        try:
+            segments, language = FasterWhisperRecognizer(options).recognize(wav_path, total_seconds)
+            collected = list(segments)
+        except AttError as error:
+            throw_if_cancelled(cancel_file)
+            if device != "cuda" or error.code not in ("ATT_MODEL_LOAD_FAILED","TRANSCRIPTION_FAILED"):
+                raise
+            from dataclasses import replace
+            emit("status",message=f"Whisper CUDA失敗 → CPUで再開 {error}")
+            _choices.clear()
+            device, compute_type = "cpu","int8"
+            options = replace(options,device=device,compute_type=compute_type,gpu_index=0)
+            segments, language = FasterWhisperRecognizer(options).recognize(wav_path,total_seconds)
+            collected = list(segments)
         filler_mode = str(payload.get("filler_mode", "auto"))
         collected = TranscriptPostProcessor().process(collected, total_seconds, language, filler_mode)
         recovery_settings = SpeechRecoverySettings.select(str(payload.get("speech_recovery", "auto")))

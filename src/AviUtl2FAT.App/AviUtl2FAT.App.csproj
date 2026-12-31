@@ -3,7 +3,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <Version>2.0.3</Version>
+    <TieredCompilation>false</TieredCompilation>
+    <Version>2.0.6-rc.6</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,3 +28,6 @@
     <Copy SourceFiles="@(FatWorkerDeploymentFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
+
+
+

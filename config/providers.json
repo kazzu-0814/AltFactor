@@ -1,0 +1,26 @@
+[
+  {
+    "id": "passthrough",
+    "displayName": "Passthrough (no AI)",
+    "enabled": true,
+    "kind": "builtin"
+  },
+  {
+    "id": "gemma",
+    "displayName": "Gemma (future)",
+    "enabled": false,
+    "kind": "local"
+  },
+  {
+    "id": "llama",
+    "displayName": "Llama (future)",
+    "enabled": false,
+    "kind": "local"
+  },
+  {
+    "id": "openai",
+    "displayName": "OpenAI (future)",
+    "enabled": false,
+    "kind": "cloud"
+  }
+]

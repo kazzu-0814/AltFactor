@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 import re
 from dataclasses import dataclass
@@ -100,6 +101,11 @@ class TranscriptPostProcessor:
                 continue
             if not text:
                 continue
+            # Adjacent decoder windows can disagree by a few floating-point units.
+            if result:
+                boundary = float(result[-1]["end"])
+                if start < boundary < end and boundary - start <= 4 * math.ulp(boundary):
+                    start = boundary
             item.update(text=text, start=start, end=end)
             result.append(item)
             previous = text
@@ -114,3 +120,4 @@ def warning_for(segment: dict[str, object], maximum_characters: int = 42) -> str
     if len(text) > maximum_characters:
         return f"1行{len(text)}文字です。分割を検討してください"
     return None
+

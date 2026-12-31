@@ -4,6 +4,12 @@ using System.Text;
 using System.Text.Json;
 using AviUtl2FAT.Core;
 
+if (args is ["--mcp", var sessionKey])
+{
+    try { await LocalMcp.Relay(sessionKey); return 0; }
+    catch (Exception) { Console.Error.WriteLine("AltFactor MCP session unavailable."); return 1; }
+}
+
 var pipeIndex = Array.FindIndex(args, value => value.Equals("--pipe", StringComparison.OrdinalIgnoreCase));
 if (pipeIndex < 0 || pipeIndex + 1 >= args.Length)
 {

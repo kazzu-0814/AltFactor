@@ -9,8 +9,8 @@ param(
     [string]$CertificateThumbprint,
     [string]$TimestampUrl = 'http://timestamp.digicert.com',
     [string]$SignToolPath,
-    [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '2.0.3'
+    [ValidatePattern('^\d+\.\d+\.\d+(-RC\d+)?$')]
+    [string]$Version = '2.0.6-RC6'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,9 +21,10 @@ $cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
 # Windows systems with application-control policies this is also less likely
 # to be treated as an untrusted executable location.  This cache is
 # regenerable and does not contain user settings, models, or project data.
-$cargoTarget = Join-Path $env:LOCALAPPDATA 'AviUtl2AltFactor\build-cache\cargo-target'
+$cargoTarget = Join-Path $env:LOCALAPPDATA 'AltFactorBuildCache206RC6\build-cache\cargo-target'
 $version = $Version
-$dist = Join-Path $root "dist\AviUtl2-AltFactor-$version-x64"
+$numericVersion = ($version -split '-')[0] + '.0'
+$dist = Join-Path $root "dist\AltFactor-$version-x64"
 $payload = Join-Path $dist 'Plugin\AviUtl2FAT'
 $app = Join-Path $payload 'FAT'
 $workerPublish = Join-Path $dist '_worker-publish'
@@ -106,9 +107,9 @@ New-Item -ItemType Directory -Force -Path $app | Out-Null
 
 # The App includes its isolated Worker. self-contained avoids a .NET Desktop
 # Runtime prerequisite on the recipient's computer.
-& $dotnet publish (Join-Path $root 'src\AviUtl2FAT.App\AviUtl2FAT.App.csproj') -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion="$version.0" -p:FileVersion="$version.0" -p:InformationalVersion=$version -p:SkipFatWorkerDeployment=true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -o $app
+& $dotnet publish (Join-Path $root 'src\AviUtl2FAT.App\AviUtl2FAT.App.csproj') -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion="$numericVersion" -p:FileVersion="$numericVersion" -p:InformationalVersion=$version -p:SkipFatWorkerDeployment=true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -o $app
 if ($LASTEXITCODE -ne 0) { throw 'Self-contained App publish failed.' }
-& $dotnet publish (Join-Path $root 'src\AviUtl2FAT.Worker\AviUtl2FAT.Worker.csproj') -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion="$version.0" -p:FileVersion="$version.0" -p:InformationalVersion=$version -p:DebugType=None -p:DebugSymbols=false -o $workerPublish
+& $dotnet publish (Join-Path $root 'src\AviUtl2FAT.Worker\AviUtl2FAT.Worker.csproj') -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion="$numericVersion" -p:FileVersion="$numericVersion" -p:InformationalVersion=$version -p:DebugType=None -p:DebugSymbols=false -o $workerPublish
 if ($LASTEXITCODE -ne 0) { throw 'Self-contained Worker publish failed.' }
 
 # Publish the Worker into its own directory. Publishing it directly beside the
@@ -126,7 +127,16 @@ Copy-Item -LiteralPath (Join-Path $root 'plugin\package.txt') -Destination $payl
 
 $runtime = Join-Path $app 'runtime'
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null
-Copy-Item -LiteralPath (Join-Path $root 'runtime\python') -Destination $runtime -Recurse -Force
+# Bytecode contains build-machine paths and can shadow the captured source.
+$pythonSource = Join-Path $root 'runtime\python'
+$pythonPayload = Join-Path $runtime 'python'
+foreach ($file in Get-ChildItem -LiteralPath $pythonSource -File -Recurse -Force) {
+    if ($file.Name -eq "baseline.py" -or $file.Extension -in '.pyc', '.pyo' -or $file.FullName -match '[\\/]__pycache__[\\/]') { continue }
+    $relative = $file.FullName.Substring($pythonSource.Length + 1)
+    $destFile = Join-Path $pythonPayload $relative
+    New-Item -ItemType Directory -Path (Split-Path -Parent $destFile) -Force | Out-Null
+    Copy-Item -LiteralPath $file.FullName -Destination $destFile -Force
+}
 Copy-Item -LiteralPath (Join-Path $root 'runtime\ffmpeg') -Destination $runtime -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $app 'licenses') | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'release\licenses\GPL-3.0.txt') -Destination (Join-Path $app 'licenses\GPL-3.0.txt') -Force
@@ -136,14 +146,15 @@ if ($BuildPortablePython) {
     & (Join-Path $root 'release\New-PortablePythonRuntime.ps1') -Destination (Join-Path $runtime 'python-runtime')
 }
 
-foreach ($document in @('README.md', 'QUICKSTART.md', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'RELEASE_CHECKLIST.md', 'release\FFMPEG_PROVENANCE.md', 'release\licenses\GPL-3.0.txt')) {
+foreach ($document in @('README.md', 'README-204.md', 'RUNTIME_SETUP.md', 'MCP.md', 'CHANGELOG.md', 'src\AviUtl2FAT.Core\edit.schema.json', 'QUICKSTART.md', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'RELEASE_CHECKLIST.md', 'release\FFMPEG_PROVENANCE.md', 'release\licenses\GPL-3.0.txt')) {
     Copy-Item -LiteralPath (Join-Path $root $document) -Destination $dist -Force
+    Copy-Item -LiteralPath (Join-Path $root $document) -Destination $app -Force
 }
 $required = @('AviUtl2FAT.aux2', 'FAT\AviUtl2FAT.App.exe', 'FAT\AviUtl2FAT.App.dll', 'FAT\AviUtl2FAT.Core.dll', 'FAT\AviUtl2FAT.Worker.exe', 'FAT\AviUtl2FAT.Worker.dll', 'FAT\runtime\python\fat_worker.py', 'FAT\runtime\python\gemma_diagnostics.py', 'FAT\runtime\python\Test-AltFactorGemma.ps1', 'FAT\runtime\ffmpeg\ffmpeg.exe', 'FAT\runtime\ffmpeg\ffprobe.exe', 'FAT\licenses\GPL-3.0.txt', 'FAT\FFMPEG_PROVENANCE.md')
 if ($BuildPortablePython) { $required += 'FAT\runtime\python-runtime\python.exe' }
 foreach ($relative in $required) { if (-not (Test-Path -LiteralPath (Join-Path $payload $relative))) { throw "Package validation failed: $relative" } }
 
-$expectedAssemblyVersion = [Version]::Parse("$version.0")
+$expectedAssemblyVersion = [Version]::Parse("$numericVersion")
 $appAssembly = [System.Reflection.AssemblyName]::GetAssemblyName((Join-Path $app 'AviUtl2FAT.App.dll'))
 $coreAssembly = [System.Reflection.AssemblyName]::GetAssemblyName((Join-Path $app 'AviUtl2FAT.Core.dll'))
 if ($appAssembly.Version -ne $expectedAssemblyVersion -or $coreAssembly.Version -ne $expectedAssemblyVersion) {
@@ -159,12 +170,12 @@ if ($script:signTool) {
 }
 
 if (-not $SkipPortableArchive) {
-    Compress-Archive -Path (Join-Path $dist '*') -DestinationPath (Join-Path $root "dist\AviUtl2-AltFactor-$version-x64-portable.zip") -Force
+    Compress-Archive -LiteralPath @((Get-ChildItem -LiteralPath $dist | Where-Object Name -ne '_worker-publish').FullName) -DestinationPath (Join-Path $root "dist\AltFactor-$version-x64.zip") -Force
 }
 if ($BuildInstaller) {
     $iscc = @('C:\Program Files (x86)\Inno Setup 6\ISCC.exe', 'C:\Program Files\Inno Setup 6\ISCC.exe', (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $iscc) { throw 'Inno Setup 6 is required to build the installer. Install it, then run this command again.' }
-    $innoArguments = @((Join-Path $root 'release\AviUtl2FAT.iss'), "/DSourcePayload=$payload", "/DAppVersion=$version")
+    $innoArguments = @((Join-Path $root 'release\AviUtl2FAT.iss'), "/DSourcePayload=$payload", "/DAppVersion=$version", "/DNumericVersion=$numericVersion")
     if ($script:signTool) {
         # Inno Setup signs both the outer setup executable and its generated
         # uninstaller through this named SignTool definition.
@@ -175,9 +186,14 @@ if ($BuildInstaller) {
     & $iscc @innoArguments
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup build failed.' }
     if ($script:signTool) {
-        $installer = Join-Path $root "dist\AviUtl2-AltFactor-Setup-$version-x64.exe"
+        $installer = Join-Path $root "dist\AltFactor-Setup-$version-x64.exe"
         $installerSignature = Get-AuthenticodeSignature -LiteralPath $installer
         if ($installerSignature.Status -ne 'Valid') { throw "Installer signature validation failed: $($installerSignature.Status)" }
     }
 }
-[pscustomobject]@{ Product = 'AviUtl2 AltFactor'; Version = $version; Payload = $payload; SelfContainedDotNet = $true; PortablePython = [bool]$BuildPortablePython; ModelsBundled = $false; CodeSigned = [bool]$script:signTool } | ConvertTo-Json
+[pscustomobject]@{ Product = 'AltFactor'; Version = $version; Payload = $payload; SelfContainedDotNet = $true; PortablePython = [bool]$BuildPortablePython; ModelsBundled = $false; CodeSigned = [bool]$script:signTool } | ConvertTo-Json
+
+
+
+
+

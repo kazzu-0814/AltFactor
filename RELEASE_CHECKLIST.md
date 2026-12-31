@@ -1,4 +1,4 @@
-# AviUtl2 FAT 1.0.0 release checklist
+# AltFactor 1.0.0 release checklist
 
 - [ ] Debug build passes with zero warnings/errors.
 - [ ] Release build passes with zero warnings/errors.

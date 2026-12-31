@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../../src/AviUtl2FAT.Core/AviUtl2FAT.Core.csproj"/></ItemGroup></Project>

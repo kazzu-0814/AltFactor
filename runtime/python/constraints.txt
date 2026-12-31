@@ -3,3 +3,6 @@ ctranslate2<5
 huggingface-hub<2
 av<19
 numpy<3
+filelock>=4.3.0
+anyio>=4.14.2
+certifi>=2026.10.18

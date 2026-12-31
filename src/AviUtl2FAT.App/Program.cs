@@ -34,7 +34,7 @@ public sealed class CaptionRow(FATCaption caption) : INotifyPropertyChanged
     public bool IsCurrent { get => _isCurrent; set { if (_isCurrent != value) { _isCurrent = value; Changed(); Changed(nameof(CurrentMarker)); } } }
     public string CurrentMarker => IsCurrent ? "▶" : string.Empty;
     public string Warning => CaptionQuality.Warning(ToCaption()) is { } warning ? "⚠ 要確認: " + warning : string.Empty;
-    public FATCaption ToCaption() => new(Id, StartTime, EndTime, OriginalTranscript, Text, Provider, Model, caption.Confidence, caption.Enabled, caption.DetectedLanguage, caption.OutputLanguage, SpeakerId);
+    public FATCaption ToCaption() => new FATCaption(Id, StartTime, EndTime, OriginalTranscript, Text, Provider, Model, caption.Confidence, caption.Enabled, caption.DetectedLanguage, caption.OutputLanguage, SpeakerId) { Typeface=caption.Typeface };
     public void Apply(FATCaption caption) { _text = caption.Text; _speakerId = SpeakerIds.Normalize(caption.SpeakerId); Provider = caption.Provider; Model = caption.Model; Changed(nameof(Text)); Changed(nameof(SpeakerId)); Changed(nameof(Warning)); }
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Changed([CallerMemberName] string? name = null) { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name)); if (name == nameof(Text)) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Warning))); }
@@ -77,7 +77,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
     private readonly Dictionary<long, BitmapSource> _frameCache = new();
     private long _lastRenderedFrameBucket = -1;
     private string? _cachedInput;
-    private readonly System.Windows.Media.MediaPlayer _audioPlayer = new();
+    private System.Windows.Media.MediaPlayer? _audioPlayer;
     private CancellationTokenSource? _audioCancellation;
     private string? _temporaryAudioPath;
     private int _audioGeneration;
@@ -91,6 +91,12 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
         _image = image;
         _ffmpegPath = Path.Combine(runtimeRoot, "ffmpeg", "ffmpeg.exe");
         _ffprobePath = Path.Combine(runtimeRoot, "ffmpeg", "ffprobe.exe");
+    }
+
+    private void EnsurePlayer()
+    {
+        if (_audioPlayer != null) return;
+        _audioPlayer = new();
         _audioPlayer.MediaEnded += (_, _) =>
         {
             if (_status == PreviewPlayerStatus.Playing && Position < _duration)
@@ -104,7 +110,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
     public double Volume
     {
         get => _volume;
-        set { _volume = Math.Clamp(value, 0, 1); _audioPlayer.Volume = _volume; }
+        set { _volume = Math.Clamp(value, 0, 1); if (_audioPlayer != null) _audioPlayer.Volume = _volume; }
     }
     public string DisplayMode => "FFmpeg互換プレビュー（音声対応）";
     public double AspectRatio { get; private set; } = 16d / 9d;
@@ -136,7 +142,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
         _clock.Reset();
         ++_audioGeneration;
         CancelAudioDecode();
-        _audioPlayer.Pause();
+        _audioPlayer?.Pause();
         if (_input is not null) _status = PreviewPlayerStatus.Paused;
     }
     public void Stop()
@@ -145,7 +151,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
         _position = TimeSpan.Zero;
         ++_audioGeneration;
         CancelAudioDecode();
-        _audioPlayer.Stop();
+        _audioPlayer?.Stop();
         _status = _input is null ? PreviewPlayerStatus.NotLoaded : PreviewPlayerStatus.Stopped;
     }
     public void Seek(TimeSpan position)
@@ -154,7 +160,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
         var resume = _status == PreviewPlayerStatus.Playing;
         ++_audioGeneration;
         CancelAudioDecode();
-        _audioPlayer.Stop();
+        _audioPlayer?.Stop();
         if (resume)
         {
             _clock.Restart();
@@ -174,7 +180,8 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
         _lastRenderedFrameBucket = -1;
         ++_audioGeneration;
         CancelAudioDecode();
-        _audioPlayer.Close();
+        _audioPlayer?.Close();
+        _audioPlayer = null;
         DeleteTemporaryAudio();
         _status = PreviewPlayerStatus.NotLoaded;
     }
@@ -347,10 +354,11 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
             if (process.ExitCode != 0 || !File.Exists(output))
                 throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "動画音声を取得できませんでした。" : error.Trim());
 
-            _audioPlayer.Stop();
+            _audioPlayer?.Stop();
             DeleteTemporaryAudio();
             _temporaryAudioPath = output;
-            _audioPlayer.Open(new Uri(output, UriKind.Absolute));
+            EnsurePlayer();
+            _audioPlayer!.Open(new Uri(output, UriKind.Absolute));
             _audioPlayer.Volume = _volume;
             _audioPlayer.Play();
         }
@@ -377,7 +385,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
     }
 }
 
-public sealed class FatWindow : Window
+public sealed partial class FatWindow : Window
 {
     private readonly long _startupTimestamp = Stopwatch.GetTimestamp();
     private static readonly string CurrentVersion = GetCurrentVersion();
@@ -386,7 +394,7 @@ public sealed class FatWindow : Window
     private const string LegacyReleasesApiUrl = "https://api.github.com/repos/kazzu-0814/AviUtl2FAT/releases?per_page=20";
     private const string AltFactorReleasesApiUrl = "https://api.github.com/repos/kazzu-0814/AviUtl2-AltFactor/releases?per_page=20";
     private const string ReleasesPageUrl = "https://github.com/kazzu-0814/AviUtl2FAT/releases";
-    private static readonly HttpClient UpdateClient = CreateUpdateClient();
+    private static readonly Lazy<HttpClient> UpdateClient = new(CreateUpdateClient);
     private readonly TextBlock _media = new() { Text = "Media: not selected" };
     private readonly TextBlock _status = new() { Text = "Ready" };
     private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 100, Height = 18 };
@@ -401,8 +409,10 @@ public sealed class FatWindow : Window
     private readonly ObservableCollection<CaptionRow> _captions = [];
     private readonly ComboBox _speakerFilter = new() { Width = 128, Margin = new Thickness(10, 0, 4, 0) };
     private readonly ComboBox _speakerAssignment = new() { Width = 72, Margin = new Thickness(6, 0, 4, 0) };
-    private readonly ProviderRegistry _providers = ProviderRegistry.CreateDefault();
-    private readonly PersistentPythonWorker _pythonEngine = new();
+    private readonly Lazy<ProviderRegistry> _registry = new(ProviderRegistry.CreateDefault);
+    private ProviderRegistry _providers => _registry.Value;
+    private readonly Lazy<PersistentPythonWorker> _engine = new(() => new PersistentPythonWorker());
+    private PersistentPythonWorker _pythonEngine => _engine.Value;
     private readonly RuleBasedProvider _ruleProvider = new();
     private readonly CodexCliBackend _codexCli = new();
     private readonly CodexAppServerBackend _codexAppServer = new();
@@ -440,9 +450,9 @@ public sealed class FatWindow : Window
     private readonly string _previewSettingsPath = ApplicationDataPaths.Current.File("preview-settings.json");
     private readonly string _shortcutSettingsPath = ApplicationDataPaths.Current.File("shortcut-settings.json");
     private readonly string _speakerSettingsPath = ApplicationDataPaths.Current.File("speaker-settings.json");
-    private readonly string _autosaveDirectory = ApplicationDataPaths.Current.Directory("autosave");
+    private string _autosaveDirectory = ApplicationDataPaths.Current.Directory("autosave-RC6");
     private readonly string _brandMigrationNoticePath = ApplicationDataPaths.Current.File("altfactor-v2-notice.json");
-    private readonly DispatcherTimer _draftAutosaveTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _draftAutosaveTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private string? _input;
     private bool _isRecognizing;
     private CancellationTokenSource? _recognitionCancellation;
@@ -466,8 +476,10 @@ public sealed class FatWindow : Window
 
     public FatWindow()
     {
+        // Defer the main window's hardware surfaces until playback is needed.
+        SourceInitialized += (_, _) => SetPreviewRendering(false);
         _previewBackend = new FfmpegFramePreviewBackend(_previewImage, FindRuntime(AppContext.BaseDirectory));
-        Title = $"AviUtl2 AltFactor V{CurrentVersion} - Local AI Factory"; Width = 1200; Height = 780; MinWidth = 980; MinHeight = 620;
+        AviUtl2FAT.Core.Typography.Fonts=()=>FontNames.Value; Title = $"AltFactor V2.0.6 RC6"; Width = 1200; Height = 780; MinWidth = 980; MinHeight = 620;
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "OFF", Tag = "off" });
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "自動", Tag = "auto" });
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "ローカル", Tag = "local" });
@@ -482,7 +494,7 @@ public sealed class FatWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Content = root;
 
         var navigation = new StackPanel { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(31, 41, 55)), Margin = new Thickness(0) };
-        navigation.Children.Add(new TextBlock { Text = "AviUtl2\nAltFactor", Foreground = System.Windows.Media.Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, Margin = new Thickness(20, 24, 8, 28) });
+        navigation.Children.Add(new TextBlock { Text = "AltFactor", Foreground = System.Windows.Media.Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, Margin = new Thickness(20, 24, 8, 28) });
         foreach (var item in new[] { "ホーム", "字幕", "AI", "スタイル", "出力", "設定" })
             navigation.Children.Add(CreateNavigationButton(item));
         Grid.SetColumn(navigation, 0); root.Children.Add(navigation);
@@ -502,7 +514,7 @@ public sealed class FatWindow : Window
         centerScroll.Content = center;
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 14) }; DockPanel.SetDock(heading, Dock.Top); center.Children.Add(heading);
         heading.Children.Add(new TextBlock { Text = "動画から字幕を作成", FontSize = 27, FontWeight = FontWeights.SemiBold });
-        heading.Children.Add(new TextBlock { Text = "1. 動画を選ぶ 　→　2. 字幕を作る 　→　3. 必要ならAIで整える 　→　4. 自分で直す 　→　5. AviUtl2へ出力", Foreground = System.Windows.Media.Brushes.DimGray, Margin = new Thickness(0, 6, 0, 12) });
+        heading.Children.Add(new TextBlock { Text = "1. 動画を選ぶ 　→　2. 字幕を作る 　→　3. 必要ならAIで整える 　→　4. 自分で直す 　→　5. 選択した編集ソフトへ出力", Foreground = System.Windows.Media.Brushes.DimGray, Margin = new Thickness(0, 6, 0, 12) });
         var homeCard = new Border { BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(18), Margin = new Thickness(0, 0, 0, 12), Focusable = true };
         _homeCard = homeCard;
         var home = new StackPanel(); homeCard.Child = home; heading.Children.Add(homeCard);
@@ -512,23 +524,32 @@ public sealed class FatWindow : Window
         AddButton(primaryActions, "動画を選択", (_, _) => ChooseMedia());
         _recognizeButton = AddButton(primaryActions, "字幕を作成", async (_, _) => await ToggleRecognitionAsync());
         _recognizeButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235)); _recognizeButton.Foreground = System.Windows.Media.Brushes.White;
+        AddButton(primaryActions,"字幕書式",(_,_)=>TypographyWindow());
         AddButton(primaryActions, "作業を保存", async (_, _) => await SaveDraftAsAsync());
         AddButton(primaryActions, "作業を開く", async (_, _) => await OpenDraftAsync());
         home.Children.Add(primaryActions);
         var advanced = new Expander { Header = "詳細設定（通常は自動のままで大丈夫です）", Margin = new Thickness(0, 8, 0, 0) };
-        var details = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        details.Children.Add(new TextBlock { Text = "認識言語:", VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_recognitionLanguage);
-        details.Children.Add(new TextBlock { Text = "字幕言語:", Margin = new Thickness(14, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_outputLanguage);
-        details.Children.Add(new TextBlock { Text = "音声認識:", Margin = new Thickness(14, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_recognitionProfile);
-        details.Children.Add(new TextBlock { Text = "認識漏れ補正:", Margin = new Thickness(14, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_speechRecovery);
-        var advancedContent = new StackPanel(); advancedContent.Children.Add(details);
-        var diarizationRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        diarizationRow.Children.Add(new TextBlock { Text = "話者分離:", VerticalAlignment = VerticalAlignment.Center }); diarizationRow.Children.Add(_diarizationMode);
-        diarizationRow.Children.Add(new TextBlock { Text = "想定人数:", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }); diarizationRow.Children.Add(_expectedSpeakers);
-        diarizationRow.Children.Add(new TextBlock { Text = "（ローカルモデル未設定時は Speaker A）", Margin = new Thickness(10, 0, 0, 0), Foreground = System.Windows.Media.Brushes.DimGray, VerticalAlignment = VerticalAlignment.Center });
-        advancedContent.Children.Add(diarizationRow); advanced.Content = advancedContent; home.Children.Add(advanced); _advancedSettings = advanced;
+        home.Children.Add(advanced);
+        _advancedSettings = advanced;
+        advanced.Expanded += (_,_) =>
+        {
+            if (advanced.Content is not null) return;
+            var details = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            details.Children.Add(new TextBlock { Text = "認識言語:", VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_recognitionLanguage);
+            details.Children.Add(new TextBlock { Text = "字幕言語:", Margin = new Thickness(14, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_outputLanguage);
+            details.Children.Add(new TextBlock { Text = "音声認識:", Margin = new Thickness(14, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_recognitionProfile);
+            details.Children.Add(new TextBlock { Text = "認識漏れ補正:", Margin = new Thickness(14, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center }); details.Children.Add(_speechRecovery);
+            var advancedContent = new StackPanel(); advancedContent.Children.Add(details);
+            var diarizationRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            diarizationRow.Children.Add(new TextBlock { Text = "話者分離:", VerticalAlignment = VerticalAlignment.Center }); diarizationRow.Children.Add(_diarizationMode);
+            diarizationRow.Children.Add(new TextBlock { Text = "想定人数:", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }); diarizationRow.Children.Add(_expectedSpeakers);
+            diarizationRow.Children.Add(new TextBlock { Text = "（ローカルモデル未設定時は Speaker A）", Margin = new Thickness(10, 0, 0, 0), Foreground = System.Windows.Media.Brushes.DimGray, VerticalAlignment = VerticalAlignment.Center });
+            advancedContent.Children.Add(diarizationRow); advanced.Content = advancedContent; 
+    
+        };
 
-        var previewPanel = CreatePreviewPanel();
+        var previewPanel = _previewHost = new Border { Child = new TextBlock {
+            Text = "プレビュー　素材を選ぶと表示されます", Margin = new Thickness(8,12,8,18) } };
         DockPanel.SetDock(previewPanel, Dock.Top);
         center.Children.Add(previewPanel);
 
@@ -536,81 +557,11 @@ public sealed class FatWindow : Window
         progressBox.Children.Add(new TextBlock { Text = "処理状況", FontWeight = FontWeights.SemiBold }); progressBox.Children.Add(_status); progressBox.Children.Add(_progress);
         progressBox.Children.Add(new TextBlock { Text = "字幕を編集・同期", FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 4) });
         progressBox.Children.Add(new TextBlock { Text = "行をクリックするとプレビュー位置へ移動します。再生中の行は ▶ と淡い青で表示されます。字幕本文は直接編集できます。", Foreground = System.Windows.Media.Brushes.DimGray, Margin = new Thickness(0, 0, 0, 8) });
-        var speakerTools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        speakerTools.Children.Add(new TextBlock { Text = "話者表示:", VerticalAlignment = VerticalAlignment.Center });
-        _speakerFilter.Items.Add(new ComboBoxItem { Content = "全員", Tag = string.Empty });
-        foreach (var speaker in SpeakerIds.DefaultChoices) _speakerFilter.Items.Add(new ComboBoxItem { Content = $"Speaker {speaker}", Tag = speaker });
-        _speakerFilter.SelectedIndex = 0;
-        speakerTools.Children.Add(_speakerFilter);
-        speakerTools.Children.Add(new TextBlock { Text = "選択行の話者:", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-        foreach (var speaker in SpeakerIds.DefaultChoices) _speakerAssignment.Items.Add(new ComboBoxItem { Content = speaker, Tag = speaker });
-        _speakerAssignment.SelectedIndex = 0;
-        speakerTools.Children.Add(_speakerAssignment);
-        AddButton(speakerTools, "選択行へ適用", (_, _) => ApplySpeakerToSelected());
-        progressBox.Children.Add(speakerTools);
-        var grid = new DataGrid
-        {
-            AutoGenerateColumns = false,
-            CanUserAddRows = false,
-            ItemsSource = _captions,
-            SelectionMode = DataGridSelectionMode.Extended,
-            SelectionUnit = DataGridSelectionUnit.FullRow,
-            RowHeight = 34,
-            FontSize = 15,
-            AlternatingRowBackground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252)),
-            GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
-            HorizontalGridLinesBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240)),
-            MinHeight = 260,
-            Height = 420,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
-        };
-        var rowStyle = new Style(typeof(DataGridRow));
-        rowStyle.Setters.Add(new Setter(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.White));
-        rowStyle.Triggers.Add(new DataTrigger
-        {
-            Binding = new System.Windows.Data.Binding(nameof(CaptionRow.IsCurrent)),
-            Value = true,
-            Setters = { new Setter(DataGridRow.BackgroundProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(219, 234, 254))) }
-        });
-        grid.RowStyle = rowStyle;
-        grid.Columns.Add(new DataGridTextColumn { Header = "", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.CurrentMarker)), IsReadOnly = true, Width = 32 });
-        grid.Columns.Add(new DataGridTextColumn { Header = "Start", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.StartTime)) { StringFormat = "0.000" }, IsReadOnly = true, Width = 90 });
-        grid.Columns.Add(new DataGridTextColumn { Header = "End", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.EndTime)) { StringFormat = "0.000" }, IsReadOnly = true, Width = 90 });
-        grid.Columns.Add(new DataGridTextColumn { Header = "話者", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.SpeakerId)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }, Width = 66 });
-        grid.Columns.Add(new DataGridTextColumn { Header = "字幕本文（クリックして直接編集）", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.Text)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        grid.Columns.Add(new DataGridTextColumn { Header = "確認", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.Warning)), IsReadOnly = true, Width = 220 });
-        _captionView = System.Windows.Data.CollectionViewSource.GetDefaultView(_captions);
-        _captionView.Filter = MatchesSpeakerFilter;
-        grid.ItemsSource = _captionView;
-        _speakerFilter.SelectionChanged += (_, _) => _captionView?.Refresh();
-        _captionGrid = grid; center.Children.Add(grid);
-        grid.PreparingCellForEdit += (_, eventArgs) =>
-        {
-            if (eventArgs.Row.Item is not CaptionRow row || eventArgs.EditingElement is not TextBox editor) return;
-            _editingCaption = row;
-            void CaptureSelection(object? sender, EventArgs eventArgs) { _textSelectionStart = editor.SelectionStart; _textSelectionLength = editor.SelectionLength; }
-            editor.SelectionChanged += CaptureSelection;
-            editor.LostKeyboardFocus += CaptureSelection;
-            CaptureSelection(null, EventArgs.Empty);
-        };
-        grid.SelectionChanged += (_, _) =>
-        {
-            if (_isUpdatingCurrentSelection) return;
-            _suspendAutoFollowUntil = DateTimeOffset.Now.AddSeconds(2);
-            if (grid.SelectedItem is CaptionRow row && !_isSeekingWithSlider) SeekPreview(row.StartTime, pause: false);
-            UpdatePreviewOverlay();
-        };
-        grid.MouseDoubleClick += (_, _) =>
-        {
-            if (grid.SelectedItem is CaptionRow row)
-            {
-                SeekPreview(row.StartTime, pause: false);
-                PlayPreview();
-            }
-        };
-
-        var inspector = new StackPanel { Margin = new Thickness(8, 24, 24, 14) }; Grid.SetColumn(inspector, 2); root.Children.Add(inspector);
+        _progressBox = progressBox;
+        _editorHost = center;
+        _editorHint = new TextBlock { Text = "認識した字幕がここに表示されます。", Margin = new Thickness(8) };
+        center.Children.Add(_editorHint);
+        var inspector = new StackPanel { Margin = new Thickness(8, 24, 24, 14) }; var scrollOne=new ScrollViewer { Content=inspector, VerticalScrollBarVisibility=ScrollBarVisibility.Auto }; Grid.SetColumn(scrollOne, 2); root.Children.Add(scrollOne); SetupLegacy(inspector);
         inspector.Children.Add(new TextBlock { Text = "字幕・AI", FontSize = 18, FontWeight = FontWeights.SemiBold });
         inspector.Children.Add(new TextBlock { Text = "使用するAI", Margin = new Thickness(0, 16, 0, 4) }); inspector.Children.Add(_aiProvider);
         _codexBackendRow.Children.Add(new TextBlock { Text = "Codex接続:", Margin = new Thickness(0, 0, 8, 8), VerticalAlignment = VerticalAlignment.Center }); _codexBackendRow.Children.Add(_codexBackend); inspector.Children.Add(_codexBackendRow);
@@ -618,6 +569,9 @@ public sealed class FatWindow : Window
         var aiButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 6) };
         _naturalizeButton = AddButton(aiButtons, "自然にする", async (_, _) => await TransformSelectedAsync(CaptionOperation.Naturalize));
         _shortenButton = AddButton(aiButtons, "短くする", async (_, _) => await TransformSelectedAsync(CaptionOperation.Shorten)); inspector.Children.Add(aiButtons);
+        var editing = new WrapPanel(); inspector.Children.Add(editing);
+        AddButton(editing, "編集計画 / MCP", (_, _) => ShowEdits());
+        AddButton(editing, "AI中止", (_, _) => _transformCancel?.Cancel());
         var splitButton = AddButton(inspector, "選択字幕を分解", async (_, _) => await SplitCaptionsAsync());
         splitButton.ToolTip = "編集欄で文字を選択してから押すと、選択文字を独立した字幕として分割します。文字選択がない場合は行全体を自動分割します。";
         AddButton(inspector, "選択字幕を統合", (_, _) => MergeSelectedCaptions());
@@ -625,14 +579,14 @@ public sealed class FatWindow : Window
         AddButton(inspector, "一時 .object を保存", async (_, _) => await ExportDraftObjectAsync());
         inspector.Children.Add(new Separator { Margin = new Thickness(0, 12, 0, 12) });
         inspector.Children.Add(new TextBlock { Text = "出力", FontSize = 18, FontWeight = FontWeights.SemiBold });
-        AddButton(inspector, "AviUtl2へ出力", async (_, _) => await ExportAsync()).FontWeight = FontWeights.SemiBold;
+        AddButton(inspector, "選択した編集ソフトへ出力", async (_, _) => await ExportAsync()).FontWeight = FontWeights.SemiBold;
         AddButton(inspector, "テキスト統一", (_, _) => ApplyStandardStyle());
         AddButton(inspector, "AviUtl2からスタイルを読み込む", async (_, _) => await RegisterObjectTemplateAsync());
         AddButton(inspector, "AIモデルを管理 / ダウンロード", async (_, _) => await ShowModelManagerAsync());
 
         var statusBar = new TextBlock { Text = "Python Engine: 待機中　|　Whisper: 自動設定　|　AI: AIなし　|　AviUtl2: 別プロセスで安全に動作", Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(241, 245, 249)), Padding = new Thickness(18, 8, 18, 8), Foreground = System.Windows.Media.Brushes.DimGray };
         Grid.SetRow(statusBar, 1); Grid.SetColumnSpan(statusBar, 3); root.Children.Add(statusBar);
-        var saved = AiSelectionSettingsStore.LoadAsync(_aiSettingsPath, CancellationToken.None).GetAwaiter().GetResult();
+        var saved = Task.Run(() => AiSelectionSettingsStore.LoadAsync(_aiSettingsPath, CancellationToken.None)).GetAwaiter().GetResult();
         _codexCli.ConfigureExecutablePath(saved.CodexCliPath);
         _codexAppServer.ConfigureExecutablePath(saved.CodexCliPath);
         _claudeCode.ConfigureExecutablePath(saved.ClaudeCliPath);
@@ -648,7 +602,6 @@ public sealed class FatWindow : Window
         _expectedSpeakers.SelectionChanged += (_, _) => SaveSpeakerSettings();
         ConfigurePreviewEvents();
         _draftAutosaveTimer.Tick += async (_, _) => await AutosaveDraftAsync();
-        _draftAutosaveTimer.Start();
         SelectNavigation("ホーム");
         ContentRendered += async (_, _) =>
         {
@@ -656,7 +609,16 @@ public sealed class FatWindow : Window
             ShowBrandMigrationNoticeIfNeeded();
             await PromptDraftRecoveryAsync();
         };
-        Closed += (_, _) => { SavePreviewSettings(); SaveShortcutSettings(); SaveSpeakerSettings(); _draftAutosaveTimer.Stop(); _previewTimer.Stop(); _previewBackend.Close(); _pythonEngine.Dispose(); _codexAppServer.Dispose(); };
+        Closed += (_, _) => { _previewFrameRefreshCancellation?.Cancel(); _transformCancel?.Cancel(); SavePreviewSettings(); SaveShortcutSettings(); SaveSpeakerSettings(); _draftAutosaveTimer.Stop(); _previewTimer.Stop(); _previewBackend.Close(); if (_engine.IsValueCreated) _engine.Value.Dispose(); _codexAppServer.Dispose(); };
+    }
+
+    private void SetPreviewRendering(bool active)
+    {
+        System.Windows.Media.RenderOptions.ProcessRenderMode = active ? System.Windows.Interop.RenderMode.Default : System.Windows.Interop.RenderMode.SoftwareOnly;
+        if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource source
+            && source.CompositionTarget is { } target)
+            target.RenderMode = active ? System.Windows.Interop.RenderMode.Default
+                                       : System.Windows.Interop.RenderMode.SoftwareOnly;
     }
 
     private Border CreatePreviewPanel()
@@ -710,7 +672,7 @@ public sealed class FatWindow : Window
     private void ConfigurePreviewEvents()
     {
         _previewTimer.Tick += (_, _) => UpdatePlaybackSync();
-        _previewTimer.Start();
+
         _seekBar.PreviewMouseDown += (_, _) => _isSeekingWithSlider = true;
         _seekBar.PreviewMouseUp += (_, _) => { _isSeekingWithSlider = false; SeekPreview(_seekBar.Value, pause: false); };
         _seekBar.ValueChanged += (_, _) => { if (_isSeekingWithSlider) UpdatePreviewPositionLabels(_seekBar.Value, _previewBackend.Duration.TotalSeconds); };
@@ -744,20 +706,24 @@ public sealed class FatWindow : Window
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_previewSettingsPath)!);
             var settings = new PreviewSettings(_autoFollowCaptions.IsChecked == true, _showPreviewOverlay.IsChecked == true, _previewVolume.Value);
-            File.WriteAllText(_previewSettingsPath, JsonSerializer.Serialize(settings, JsonOptions), new UTF8Encoding(false));
+            var tmp=_previewSettingsPath+"."+Guid.NewGuid()+".tmp";
+            try{
+                File.WriteAllText(tmp, JsonSerializer.Serialize(settings,JsonOptions),new UTF8Encoding(false));
+                File.Move(tmp,_previewSettingsPath,true);
+            }finally{File.Delete(tmp);}
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 
     private void LoadShortcutSettings()
     {
-        _shortcutSettings = ShortcutSettingsStore.LoadAsync(_shortcutSettingsPath, CancellationToken.None).GetAwaiter().GetResult();
+        _shortcutSettings = Task.Run(() => ShortcutSettingsStore.LoadAsync(_shortcutSettingsPath, CancellationToken.None)).GetAwaiter().GetResult();
         _shortcutManager = new ShortcutManager(_shortcutSettings);
     }
 
     private void LoadSpeakerSettings()
     {
-        _speakerSettings = SpeakerSettingsStore.LoadAsync(_speakerSettingsPath, CancellationToken.None).GetAwaiter().GetResult();
+        _speakerSettings = Task.Run(() => SpeakerSettingsStore.LoadAsync(_speakerSettingsPath, CancellationToken.None)).GetAwaiter().GetResult();
         var settings = _speakerSettings.Diarization ?? SpeakerDiarizationSettings.Disabled;
         _diarizationMode.SelectedItem = _diarizationMode.Items.Cast<ComboBoxItem>().FirstOrDefault(item => string.Equals(item.Tag as string, settings.Mode, StringComparison.OrdinalIgnoreCase)) ?? _diarizationMode.Items[0];
         _expectedSpeakers.SelectedItem = _expectedSpeakers.Items.Cast<ComboBoxItem>().FirstOrDefault(item => item.Tag is int value && value == settings.ExpectedSpeakers) ?? _expectedSpeakers.Items[0];
@@ -775,14 +741,14 @@ public sealed class FatWindow : Window
         try
         {
             _speakerSettings = _speakerSettings with { Diarization = CurrentDiarizationSettings() };
-            SpeakerSettingsStore.SaveAsync(_speakerSettingsPath, _speakerSettings, CancellationToken.None).GetAwaiter().GetResult();
+            Task.Run(() => SpeakerSettingsStore.SaveAsync(_speakerSettingsPath, _speakerSettings, CancellationToken.None)).GetAwaiter().GetResult();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 
     private void SaveShortcutSettings()
     {
-        try { ShortcutSettingsStore.SaveAsync(_shortcutSettingsPath, _shortcutSettings, CancellationToken.None).GetAwaiter().GetResult(); }
+        try { Task.Run(() => ShortcutSettingsStore.SaveAsync(_shortcutSettingsPath, _shortcutSettings, CancellationToken.None)).GetAwaiter().GetResult(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 
@@ -828,12 +794,17 @@ public sealed class FatWindow : Window
         return false;
     }
 
+    private readonly Border _previewHost;
     private async Task OpenPreviewMediaAsync(string path)
     {
         try
         {
             _previewBackend.Close();
+            SetPreviewRendering(true);
+            if (_previewHost.Child is TextBlock) _previewHost.Child = CreatePreviewPanel();
+            _previewTimer.Stop();
             await _previewBackend.OpenAsync(path);
+            _previewTimer.Start();
             _previewStatus.Text = "プレビュー: フレームを読み込み中";
             _previewFormat.Text = $"表示: {DescribeAspectRatio(_previewBackend.AspectRatio)}";
             _draftDurationSeconds = _previewBackend.Duration.TotalSeconds;
@@ -843,6 +814,7 @@ public sealed class FatWindow : Window
         }
         catch (Exception error)
         {
+            SetPreviewRendering(false);
             _previewStatus.Text = "プレビュー: 読み込みエラー";
             MessageBox.Show(this, "動画プレビューを開けませんでした。\n字幕生成は引き続き利用できます。\n\n詳細: " + error.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -1150,7 +1122,7 @@ public sealed class FatWindow : Window
         update.Margin = new Thickness(0, 0, 0, 8);
         var releases = AddButton(panel, "GitHub Releaseを開く", (_, _) => Process.Start(new ProcessStartInfo(ReleasesPageUrl) { UseShellExecute = true }));
         releases.Margin = new Thickness(0, 0, 0, 8);
-        var uninstall = AddButton(panel, "AviUtl2 AltFactorをアンインストール...", (_, _) => StartUninstaller());
+        var uninstall = AddButton(panel, "AltFactorをアンインストール...", (_, _) => StartUninstaller());
         uninstall.ToolTip = "FATのみを削除します。AviUtl2本体や他のプラグインには変更を加えません。";
         window.Content = new ScrollViewer
         {
@@ -1237,11 +1209,11 @@ public sealed class FatWindow : Window
         var uninstaller = pluginRoot is null ? null : Path.Combine(pluginRoot, "unins000.exe");
         if (string.IsNullOrWhiteSpace(uninstaller) || !File.Exists(uninstaller))
         {
-            MessageBox.Show(this, "アンインストーラーはインストール済みのAltFactorにだけ含まれます。\n\n現在は開発版または展開フォルダーから実行されています。Windowsの「インストールされているアプリ」から AviUtl2 AltFactor を選んで削除するか、インストーラーで導入してください。", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "アンインストーラーはインストール済みのAltFactorにだけ含まれます。\n\n現在は開発版または展開フォルダーから実行されています。Windowsの「インストールされているアプリ」から AltFactor を選んで削除するか、インストーラーで導入してください。", Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var decision = MessageBox.Show(this, "AviUtl2 AltFactor をアンインストールしますか？\n\n削除対象は互換性維持用の AviUtl2FAT フォルダー内にある AltFactor 本体・Worker・runtime・ダウンロード済みモデルです。AviUtl2 本体、他のプラグイン、プロジェクトファイルには触れません。\n\nアプリ設定は %LOCALAPPDATA%\\AviUtl2FAT に残るため、再インストール時に引き継げます。", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        var decision = MessageBox.Show(this, "AltFactor をアンインストールしますか？\n\n削除対象は互換性維持用の AviUtl2FAT フォルダー内にある AltFactor 本体・Worker・runtime・ダウンロード済みモデルです。AviUtl2 本体、他のプラグイン、プロジェクトファイルには触れません。\n\nアプリ設定は %LOCALAPPDATA%\\AviUtl2FAT に残るため、再インストール時に引き継げます。", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (decision != MessageBoxResult.Yes) return;
 
         Process.Start(new ProcessStartInfo(uninstaller) { UseShellExecute = true, WorkingDirectory = pluginRoot! });
@@ -1272,12 +1244,12 @@ public sealed class FatWindow : Window
             var available = ParseVersion(tag);
             if (available is null || current is null || available.CompareTo(current) <= 0)
             {
-                MessageBox.Show(this, $"AviUtl2 AltFactor は最新です。\n\n現在: v{CurrentVersion}\n公開版: {tag}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, $"AltFactor は最新です。\n\n現在: v{CurrentVersion}\n公開版: {tag}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var downloadUrl = latest.InstallerUrl ?? latest.ReleasePageUrl;
-            var decision = MessageBox.Show(this, $"AviUtl2 AltFactor {tag} を利用できます。\n\n更新インストーラーを開きますか？\n実行中のAviUtl2 AltFactorを閉じてからインストールしてください。", Title, MessageBoxButton.YesNo, MessageBoxImage.Information);
+            var decision = MessageBox.Show(this, $"AltFactor {tag} を利用できます。\n\n更新インストーラーを開きますか？\n実行中のAltFactorを閉じてからインストールしてください。", Title, MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (decision == MessageBoxResult.Yes && !string.IsNullOrWhiteSpace(downloadUrl))
                 Process.Start(new ProcessStartInfo(downloadUrl) { UseShellExecute = true });
         }
@@ -1296,7 +1268,7 @@ public sealed class FatWindow : Window
         {
             try
             {
-                using var response = await UpdateClient.GetAsync(endpoint);
+                using var response = await UpdateClient.Value.GetAsync(endpoint);
                 if (!response.IsSuccessStatusCode)
                 {
                     lastFailure = new HttpRequestException($"Update endpoint returned {(int)response.StatusCode}: {endpoint}");
@@ -1339,7 +1311,10 @@ public sealed class FatWindow : Window
 
     private static string GetCurrentVersion()
     {
-        var version = typeof(FatWindow).Assembly.GetName().Version;
+        var assembly = typeof(FatWindow).Assembly;
+        var display = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0];
+        if (!string.IsNullOrWhiteSpace(display)) return display;
+        var version = assembly.GetName().Version;
         return version is null ? "1.1" : version.Build == 0 ? $"{version.Major}.{version.Minor}" : version.ToString(3);
     }
 
@@ -1348,10 +1323,10 @@ public sealed class FatWindow : Window
         if (ParseVersion(CurrentVersion) is not { Major: >= 2 } || File.Exists(_brandMigrationNoticePath) || !HasExistingFatUserData()) return;
 
         MessageBox.Show(this,
-            "AviUtl2FATは「AviUtl2 AltFactor」へ生まれ変わりました。\n\n" +
-            "Local AI Factoryへの進化に伴い、V2.0よりブランド名をAviUtl2 AltFactorへ変更しました。\n" +
+            "AviUtl2FATは「AltFactor」へ生まれ変わりました。\n\n" +
+            "Local AI Factoryへの進化に伴い、V2.0よりブランド名をAltFactorへ変更しました。\n" +
             "これまでの設定やデータはそのまま利用できます。これは同じプロジェクトの後継バージョンであり、別アプリではありません。",
-            "AviUtl2 AltFactor V2.0 Stable",
+            "AltFactor V2.0 Stable",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
 
@@ -1409,7 +1384,7 @@ public sealed class FatWindow : Window
         panel.Children.Add(button);
         return button;
     }
-    private async void ChooseMedia() { var dialog = new OpenFileDialog { Filter = "動画・音声|*.mp4;*.mov;*.mkv;*.avi;*.webm;*.mp3;*.m4a;*.wav;*.flac|すべてのファイル|*.*" }; if (dialog.ShowDialog(this) == true) { _input = dialog.FileName; _media.Text = $"動画素材: {Path.GetFileName(_input)}"; await OpenPreviewMediaAsync(_input); ScheduleDraftAutosave(); } }
+    private async void ChooseMedia() { var dialog = new OpenFileDialog { Filter = "動画・音声|*.mp4;*.mov;*.mkv;*.avi;*.webm;*.mp3;*.m4a;*.wav;*.flac|すべてのファイル|*.*" }; if (dialog.ShowDialog(this) == true) { _input = dialog.FileName; _media.Text = $"動画素材: {Path.GetFileName(_input)}"; if(lowMemory.IsChecked!=true) await OpenPreviewMediaAsync(_input); ScheduleDraftAutosave(); } }
     private async Task ToggleRecognitionAsync()
     {
         if (_isRecognizing)
@@ -1439,15 +1414,20 @@ public sealed class FatWindow : Window
             output = Path.Combine(Path.GetTempPath(), "AviUtl2AltFactor", $"{Guid.NewGuid():N}.att.json");
             var recognitionLanguage = SelectedLanguage(_recognitionLanguage); var outputLanguage = SelectedLanguage(_outputLanguage);
             var recognitionTimer = Stopwatch.StartNew();
-            await RunWorkerAsync(new RecognitionRequest(_input, output, new FatSettings { Version = CurrentVersion, Language = recognitionLanguage, RecognitionLanguage = recognitionLanguage, CaptionOutputLanguage = outputLanguage, SpeechProfile = (string)((ComboBoxItem)_recognitionProfile.SelectedItem).Tag, SpeechRecoveryMode = (string)((ComboBoxItem)_speechRecovery.SelectedItem).Tag, SpeakerDiarization = CurrentDiarizationSettings() }), p => { _status.Text = p.Message; if (p.Value is not null) _progress.Value = Math.Clamp(p.Value.Value, 0, 100); }, _recognitionCancellation.Token);
+            lowMemory.IsEnabled=false;
+            var low = lowMemory.IsChecked==true;
+            if(low && (_transformCancel!=null || !_pythonEngine.ReleaseWhenIdle())) throw new InvalidOperationException("AI処理の終了を待ってください");
+            if(low) await RunLowAsync(_input,output,recognitionLanguage,_recognitionCancellation.Token);
+            else await RunWorkerAsync(new RecognitionRequest(_input, output, new FatSettings { Version = CurrentVersion, Language = recognitionLanguage, RecognitionLanguage = recognitionLanguage, CaptionOutputLanguage = outputLanguage, SpeechProfile = (string)((ComboBoxItem)_recognitionProfile.SelectedItem).Tag, SpeechRecoveryMode = (string)((ComboBoxItem)_speechRecovery.SelectedItem).Tag, SpeakerDiarization = CurrentDiarizationSettings() }), p => { if(p.Message.StartsWith("Whisper")) computeStatus.Text=p.Message; _status.Text = p.Message; if (p.Value is not null) _progress.Value = Math.Clamp(p.Value.Value, 0, 100); }, _recognitionCancellation.Token);
             recognitionTimer.Stop();
-            var transcript = await FatFiles.ReadAttTranscriptAsync(output, _recognitionCancellation.Token);
+            var transcript = low ? await MemoryManager.ReadAsync(output,_recognitionCancellation.Token) : await FatFiles.ReadAttTranscriptAsync(output, _recognitionCancellation.Token);
             var shapingTimer = Stopwatch.StartNew();
             var (captions, report) = await CaptionProcessingPipeline.BuildAsync(transcript, FormatTranscriptSegmentAsync, _recognitionCancellation.Token);
             shapingTimer.Stop();
             totalTimer.Stop();
             Trace.WriteLine($"FAT v1.1.5 pipeline: recognition={recognitionTimer.Elapsed.TotalSeconds:F2}s, shaping={shapingTimer.Elapsed.TotalSeconds:F2}s, total={totalTimer.Elapsed.TotalSeconds:F2}s, queueMax={report.MaximumDepth}, completed={report.Completed}, failed={report.Failed}, workingSet={Environment.WorkingSet / 1024 / 1024}MB");
             var response = new CaptionGenerationResponse(captions, PassthroughProvider.ProviderId);
+            if(response.Captions.Count==0) throw new InvalidDataException("発話が検出されませんでした");
             _lastGenerated = response.Captions; Load(response.Captions); _progress.Value = 100; _status.Text = $"完了: {_captions.Count} 件の字幕を編集できます。";
         }
         catch (OperationCanceledException) { _status.Text = "字幕生成を停止しました。既存の字幕はそのまま保持されています。"; }
@@ -1464,6 +1444,7 @@ public sealed class FatWindow : Window
             }
             _recognitionCancellation?.Dispose();
             _recognitionCancellation = null;
+            lowMemory.IsEnabled=true;
             _isRecognizing = false;
             _recognizeButton.Content = "字幕を作成";
             _recognizeButton.IsEnabled = true;
@@ -1490,14 +1471,19 @@ public sealed class FatWindow : Window
         }
         catch (FatException exception) { Error(exception.Code, exception.Message); }
     }
+    private CancellationTokenSource? _transformCancel;
     private async Task TransformSelectedAsync(CaptionOperation operation)
     {
+        if (_isRecognizing && lowMemory.IsChecked==true) { Error("ONE_BUSY","認識の完了後に校正してください"); return; }
         var selected = _captionGrid?.SelectedItems.Cast<CaptionRow>().Select(row => row.ToCaption()).ToArray() ?? [];
         if (selected.Length == 0) { Error("FAT_AI_SELECTION_REQUIRED", "字幕一覧から処理する字幕を1件以上選択してください。"); return; }
         var providerId = SelectedAi();
         if (providerId == "auto") providerId = "rule"; // Cloud providers are never selected implicitly.
         if (providerId == "codex" && MessageBox.Show(this, "OpenAI Codexを使用すると、選択した字幕本文のみが外部AIサービスへ送信されます。動画ファイルや認証情報は送信しません。\n\n続行しますか？", Title, MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
         if (providerId == "claude-code" && MessageBox.Show(this, "Anthropic Claude Codeを使用します。\n\n選択した字幕本文だけがAnthropicのサービスへ送信されます。動画・AviUtl2プロジェクト・認証情報は送信しません。\nAI結果は自動確定されず、確認・編集してから適用します。\n\n使用しますか？", Title, MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+        if (_transformCancel != null) return;
+        using var cancel = _transformCancel = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        var originalRows = _captions.ToArray();
         _naturalizeButton.IsEnabled = _shortenButton.IsEnabled = false;
         try
         {
@@ -1508,28 +1494,33 @@ public sealed class FatWindow : Window
                 "codex" => await TransformWithCodexAsync(request),
                 "claude-code" => await TransformWithClaudeAsync(request),
                 var gemma when gemma.StartsWith("gemma:", StringComparison.Ordinal) => await TransformWithGemmaAsync(request, gemma[6..]),
-                _ => await _ruleProvider.TransformAsync(request, CancellationToken.None)
+                _ => await _ruleProvider.TransformAsync(request, _transformCancel!.Token)
             };
+            cancel.Token.ThrowIfCancellationRequested();
+            if (!originalRows.SequenceEqual(_captions) || !selected.SequenceEqual(_captionGrid!.SelectedItems.Cast<CaptionRow>().Select(r => r.ToCaption())))
+                throw new FatException("STALE_SELECTION", "処理中に選択または字幕が変わりました。");
             var preview = new AiPreviewWindow(selected, response.Captions, response.Provider, response.Backend, operation) { Owner = this };
             if (preview.ShowDialog() != true) { _status.Text = "AI変更案は適用しませんでした。"; return; }
             var before = _captions.Select(row => row.ToCaption()).ToArray(); _undo.Push(before); _lastGenerated = before;
             foreach (var changed in preview.Result) _captions.FirstOrDefault(row => row.Id == changed.Id)?.Apply(changed);
             _status.Text = $"{response.Provider} の変更案を適用しました。元に戻すことができます。";
         }
+        catch (OperationCanceledException) { _status.Text = "字幕処理を中止しました。"; }
         catch (FatException error) { Error(error.Code, error.Message); }
         catch (Exception error) { Error("FAT_AI_FAILED", error.Message); }
-        finally { _naturalizeButton.IsEnabled = _shortenButton.IsEnabled = true; }
+        finally { _transformCancel = null; _naturalizeButton.IsEnabled = _shortenButton.IsEnabled = true; }
     }
     private async Task<CaptionTransformResponse> TransformWithCodexAsync(CaptionTransformRequest request)
     {
-        var selected = await CodexBackendSelector.SelectAsync(SelectedCodexBackend(), _codexAppServer, _codexCli, CancellationToken.None);
-        return await new CodexProvider(selected.Backend).TransformAsync(request, CancellationToken.None);
+        var selected = await CodexBackendSelector.SelectAsync(SelectedCodexBackend(), _codexAppServer, _codexCli, _transformCancel!.Token);
+        return await new CodexProvider(selected.Backend).TransformAsync(request, _transformCancel!.Token);
     }
-    private Task<CaptionTransformResponse> TransformWithClaudeAsync(CaptionTransformRequest request) => new ClaudeCodeProvider(_claudeCode).TransformAsync(request, CancellationToken.None);
+    private Task<CaptionTransformResponse> TransformWithClaudeAsync(CaptionTransformRequest request) => new ClaudeCodeProvider(_claudeCode).TransformAsync(request, _transformCancel!.Token);
     private async Task<CaptionTransformResponse> TransformWithGemmaAsync(CaptionTransformRequest request, string modelId)
     {
         var payload = JsonSerializer.Serialize(new { provider = "gemma", model_id = modelId, operation = request.Operation == CaptionOperation.Naturalize ? "naturalize" : "shorten", output_language = request.OutputLanguage, captions = request.Captions.Select(caption => new { id = caption.Id, start_time = caption.StartTime, end_time = caption.EndTime, original_transcript = caption.OriginalTranscript, text = caption.Text, confidence = caption.Confidence }) }, JsonOptions);
-        var response = await _pythonEngine.RequestAsync(FindRuntime(AppContext.BaseDirectory), request.Operation == CaptionOperation.Naturalize ? "ai.naturalize" : "ai.shorten", payload);
+        using var isolated = lowMemory.IsChecked==true ? new PersistentPythonWorker() : null;
+        var response = await (isolated ?? _pythonEngine).RequestAsync(FindRuntime(AppContext.BaseDirectory), request.Operation == CaptionOperation.Naturalize ? "ai.naturalize" : "ai.shorten", payload, cancellationToken: _transformCancel!.Token);
         using var document = JsonDocument.Parse(response); var root = document.RootElement;
         if (root.GetProperty("type").GetString() == "error") throw new FatException("GEMMA_FAILED", root.GetProperty("error").GetProperty("message").GetString() ?? "Gemma failed.");
         var captions = root.GetProperty("payload").GetProperty("captions").EnumerateArray().Select(item => new FATCaption(item.GetProperty("id").GetString()!, item.GetProperty("start_time").GetDouble(), item.GetProperty("end_time").GetDouble(), item.GetProperty("original_transcript").GetString() ?? "", item.GetProperty("text").GetString() ?? "", item.GetProperty("provider").GetString() ?? "gemma", item.TryGetProperty("model", out var model) && model.ValueKind != JsonValueKind.Null ? model.GetString() : null)).ToArray();
@@ -1648,27 +1639,30 @@ public sealed class FatWindow : Window
     private void ScheduleDraftAutosave()
     {
         _draftDirty = true;
-        _draftAutosaveTimer.Stop();
-        _draftAutosaveTimer.Start();
+        if(!_draftAutosaveTimer.IsEnabled) _draftAutosaveTimer.Start();
     }
 
+    private bool savingCheckpoint;
     private async Task AutosaveDraftAsync()
     {
-        if (!_draftDirty || _captions.Count == 0) return;
+        if(savingCheckpoint)return;
         _draftAutosaveTimer.Stop();
+        if (!_draftDirty || _captions.Count == 0) return;
         try
         {
+            savingCheckpoint=true; _draftDirty=false;
+            var snapshot=CreateDraft();
             Directory.CreateDirectory(_autosaveDirectory);
-            await FatDraftStore.SaveAsync(FatDraftStore.AutosavePath(_autosaveDirectory), CreateDraft(), CancellationToken.None);
-            _draftDirty = false;
+            await Task.Run(()=>FatDraftStore.SaveAsync(FatDraftStore.AutosavePath(_autosaveDirectory), snapshot, CancellationToken.None));
         }
-        catch (FatException error) { _status.Text = $"自動保存できませんでした: {error.Message}"; }
+        catch(Exception ex) when(ex is FatException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException) { ScheduleDraftAutosave(); _status.Text="自動保存失敗。空き容量と保存先を確認してください。再試行します。"; }
+        finally { savingCheckpoint=false; }
     }
 
     private async Task SaveDraftAsAsync()
     {
         if (_captions.Count == 0) { Error("FAT_DRAFT_EMPTY", "保存する字幕がありません。字幕を作成または作業ファイルを開いてください。"); return; }
-        var dialog = new SaveFileDialog { Filter = "AviUtl2 AltFactor 作業ファイル|*.fatdraft", FileName = $"AltFactor_Draft_{DateTime.Now:yyyyMMdd_HHmmss}" };
+        var dialog = new SaveFileDialog { Filter = "AltFactor 作業ファイル|*.fatdraft", FileName = $"AltFactor_Draft_{DateTime.Now:yyyyMMdd_HHmmss}" };
         if (dialog.ShowDialog(this) != true) return;
         try
         {
@@ -1681,7 +1675,7 @@ public sealed class FatWindow : Window
 
     private async Task OpenDraftAsync()
     {
-        var dialog = new OpenFileDialog { Filter = "AviUtl2 AltFactor 作業ファイル|*.fatdraft" };
+        var dialog = new OpenFileDialog { Filter = "AltFactor 作業ファイル|*.fatdraft" };
         if (dialog.ShowDialog(this) != true) return;
         await RestoreDraftAsync(dialog.FileName);
     }
@@ -1690,6 +1684,13 @@ public sealed class FatWindow : Window
     {
         var path = FatDraftStore.AutosavePath(_autosaveDirectory);
         if (!File.Exists(path)) return;
+        try {
+            var archive=Path.Combine(_autosaveDirectory,"previous-"+File.GetLastWriteTimeUtc(path).Ticks+".fatdraft");
+            if(!File.Exists(archive))File.Copy(path,archive);
+        }catch(Exception e)when(e is IOException or UnauthorizedAccessException){
+            _status.Text="前回の保存を保護できません。別の保存先を使用します。";
+            _autosaveDirectory=Path.Combine(_autosaveDirectory,Guid.NewGuid().ToString("N"));
+        }
         if (MessageBox.Show(this, "前回の作業の自動保存があります。復元しますか？\n\n復元しない場合もファイルは削除せず残します。", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             await RestoreDraftAsync(path);
     }
@@ -1716,7 +1717,7 @@ public sealed class FatWindow : Window
             if (!string.IsNullOrWhiteSpace(_input))
             {
                 _media.Text = $"動画素材: {Path.GetFileName(_input)}";
-                if (File.Exists(_input)) await OpenPreviewMediaAsync(_input);
+                if (File.Exists(_input)) { if(lowMemory.IsChecked!=true) await OpenPreviewMediaAsync(_input); }
                 else _status.Text = "作業を復元しました。元動画が見つからないため、動画を選び直してください。";
             }
             else _status.Text = "作業を復元しました。";
@@ -1725,6 +1726,15 @@ public sealed class FatWindow : Window
         catch (FatException error) { Error(error.Code, error.Message); }
     }
 
+    private bool ConfirmTypography(IReadOnlyList<FATCaption> captions)
+    {
+        var styles=captions.Select(c=>c.Typeface).OfType<AviUtl2FAT.Core.Typography>().Distinct().ToArray();
+        if(styles.Length==0)return true;
+        if(styles.Any(f=>!FontNames.Value.Contains(f.Font,StringComparer.OrdinalIgnoreCase))){
+            MessageBox.Show(this,"未導入フォントがあります。字幕書式で代替を選択してください。");return false;
+        }
+        return MessageBox.Show(this,AviUtl2FAT.Core.Typography.Warning,"字幕書式",MessageBoxButton.OKCancel)==MessageBoxResult.OK;
+    }
     private async Task ExportDraftObjectAsync()
     {
         if (_captions.Count == 0) { Error("FAT_NO_CAPTIONS", "一時 .object に出力する字幕がありません。"); return; }
@@ -1733,9 +1743,10 @@ public sealed class FatWindow : Window
         try
         {
             var captions = _captions.Select(row => row.ToCaption()).ToArray();
+            if(!ConfirmTypography(captions))return;
             var result = await new AviUtl2MultiObjectExporter(_objectTemplate, _style).ExportAsync(dialog.FileName, captions, _draftFramesPerSecond,
-                new AviUtl2MultiObjectExportOptions(AviUtl2LayerPlacementMode.Auto), CancellationToken.None);
-            _status.Text = $"一時 .object を保存しました: {result.Exported} 件";
+                new AviUtl2MultiObjectExportOptions(AviUtl2LayerPlacementMode.Auto, ExclusiveEndTime: true, PreserveLeadingGap: true), CancellationToken.None);
+            _status.Text = $"一時 .object {result.Exported} 件（{_draftFramesPerSecond:0.###} fps）。タイムライン先頭に配置してください。";
         }
         catch (FatException error) { Error(error.Code, error.Message); }
     }
@@ -1743,6 +1754,7 @@ public sealed class FatWindow : Window
     private async Task ExportAsync()
     {
         if (_captions.Count == 0) { Error("FAT_NO_CAPTIONS", "There are no captions to export."); return; }
+        if(targetEditor.SelectedIndex==1){ await SaveOneAsync(); return; }
         // One .object is the practical default.  The legacy one-caption-per-file
         // exporter remains available as an explicitly named compatibility option.
         var dialog = new SaveFileDialog { Filter = "AviUtl2用オブジェクト（一括・Experimental）|*.object|AviUtl2用オブジェクト（個別ファイル・互換用）|*.object|Placement JSON|*.placement.json|SRT字幕|*.srt|TXT|*.txt", FilterIndex = 1, FileName = "fat-captions" };
@@ -1750,13 +1762,14 @@ public sealed class FatWindow : Window
         var captions = _captions.Select(x => x.ToCaption()).ToArray();
         try
         {
+            if(dialog.FilterIndex<=2&&!ConfirmTypography(captions))return;
             switch (dialog.FilterIndex)
             {
                 case 1:
-                    var optionsDialog = new MultiObjectExportOptionsWindow(captions, _objectTemplate, _style, 60) { Owner = this };
+                    var optionsDialog = new MultiObjectExportOptionsWindow(captions, _objectTemplate, _style, _draftFramesPerSecond) { Owner = this };
                     if (optionsDialog.ShowDialog() != true) return;
                     _status.Text = "Experimental一括.objectを書き出しています...";
-                    var multi = await new AviUtl2MultiObjectExporter(_objectTemplate, _style).ExportAsync(dialog.FileName, captions, 60, optionsDialog.Options, CancellationToken.None);
+                    var multi = await new AviUtl2MultiObjectExporter(_objectTemplate, _style).ExportAsync(dialog.FileName, captions, optionsDialog.ProjectFps, optionsDialog.Options, CancellationToken.None);
                     _progress.Value = 100; _status.Text = $"Experimental一括.objectを保存しました: {multi.Exported} 件（Layer {string.Join(", ", multi.UsedLayers)}）";
                     Process.Start(new ProcessStartInfo(Path.GetDirectoryName(dialog.FileName) ?? ".") { UseShellExecute = true });
                     break;
@@ -1816,6 +1829,91 @@ public sealed class FatWindow : Window
         _status.Text = $"{selected.Count} 件の話者を {speaker} に変更しました。";
     }
 
+    private readonly StackPanel _progressBox;
+    private readonly DockPanel _editorHost;
+    private readonly TextBlock _editorHint;
+    private void CreateCaptionEditor()
+    {
+        var center = _editorHost;
+        center.Children.Remove(_editorHint);
+        var progressBox = _progressBox;
+        var speakerTools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        speakerTools.Children.Add(new TextBlock { Text = "話者表示:", VerticalAlignment = VerticalAlignment.Center });
+        _speakerFilter.Items.Add(new ComboBoxItem { Content = "全員", Tag = string.Empty });
+        foreach (var speaker in SpeakerIds.DefaultChoices) _speakerFilter.Items.Add(new ComboBoxItem { Content = $"Speaker {speaker}", Tag = speaker });
+        _speakerFilter.SelectedIndex = 0;
+        speakerTools.Children.Add(_speakerFilter);
+        speakerTools.Children.Add(new TextBlock { Text = "選択行の話者:", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        foreach (var speaker in SpeakerIds.DefaultChoices) _speakerAssignment.Items.Add(new ComboBoxItem { Content = speaker, Tag = speaker });
+        _speakerAssignment.SelectedIndex = 0;
+        speakerTools.Children.Add(_speakerAssignment);
+        AddButton(speakerTools, "選択行へ適用", (_, _) => ApplySpeakerToSelected());
+        progressBox.Children.Add(speakerTools);
+
+        var grid = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            CanUserAddRows = false,
+            ItemsSource = _captions,
+            SelectionMode = DataGridSelectionMode.Extended,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            RowHeight = 34,
+            FontSize = 15,
+            AlternatingRowBackground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252)),
+            GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
+            HorizontalGridLinesBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240)),
+            MinHeight = 260,
+            Height = 420,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        var rowStyle = new Style(typeof(DataGridRow));
+        rowStyle.Setters.Add(new Setter(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.White));
+        rowStyle.Triggers.Add(new DataTrigger
+        {
+            Binding = new System.Windows.Data.Binding(nameof(CaptionRow.IsCurrent)),
+            Value = true,
+            Setters = { new Setter(DataGridRow.BackgroundProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(219, 234, 254))) }
+        });
+        grid.RowStyle = rowStyle;
+        grid.Columns.Add(new DataGridTextColumn { Header = "", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.CurrentMarker)), IsReadOnly = true, Width = 32 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "Start", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.StartTime)) { StringFormat = "0.000" }, IsReadOnly = true, Width = 90 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "End", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.EndTime)) { StringFormat = "0.000" }, IsReadOnly = true, Width = 90 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "話者", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.SpeakerId)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }, Width = 66 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "字幕本文（クリックして直接編集）", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.Text)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        grid.Columns.Add(new DataGridTextColumn { Header = "確認", Binding = new System.Windows.Data.Binding(nameof(CaptionRow.Warning)), IsReadOnly = true, Width = 220 });
+        _captionView = System.Windows.Data.CollectionViewSource.GetDefaultView(_captions);
+        _captionView.Filter = MatchesSpeakerFilter;
+        grid.ItemsSource = _captionView;
+        _speakerFilter.SelectionChanged += (_, _) => _captionView?.Refresh();
+        _captionGrid = grid; center.Children.Add(grid);
+        grid.PreparingCellForEdit += (_, eventArgs) =>
+        {
+            if (eventArgs.Row.Item is not CaptionRow row || eventArgs.EditingElement is not TextBox editor) return;
+            _editingCaption = row;
+            void CaptureSelection(object? sender, EventArgs eventArgs) { _textSelectionStart = editor.SelectionStart; _textSelectionLength = editor.SelectionLength; }
+            editor.SelectionChanged += CaptureSelection;
+            editor.LostKeyboardFocus += CaptureSelection;
+            CaptureSelection(null, EventArgs.Empty);
+        };
+        grid.SelectionChanged += (_, _) =>
+        {
+            if (_isUpdatingCurrentSelection) return;
+            _suspendAutoFollowUntil = DateTimeOffset.Now.AddSeconds(2);
+            if (grid.SelectedItem is CaptionRow row && !_isSeekingWithSlider) SeekPreview(row.StartTime, pause: false);
+            UpdatePreviewOverlay();
+        };
+        grid.MouseDoubleClick += (_, _) =>
+        {
+            if (grid.SelectedItem is CaptionRow row)
+            {
+                SeekPreview(row.StartTime, pause: false);
+                PlayPreview();
+            }
+        };
+
+    }
+
     private void Load(IReadOnlyList<FATCaption> captions)
     {
         _captions.Clear();
@@ -1832,6 +1930,7 @@ public sealed class FatWindow : Window
             };
             _captions.Add(row);
         }
+        if (_captions.Count > 0 && _captionGrid is null) CreateCaptionEditor();
         _captionTimeline = new CaptionTimeline(_captions.Select(row => row.ToCaption()));
         _currentCaption = null;
         _editingCaption = null;
@@ -1869,7 +1968,7 @@ public sealed class FatWindow : Window
         {
             input = request.InputPath, output = request.OutputPath,
             model = request.Settings.RecognitionModel, language = request.Settings.Language,
-            device = request.Settings.Device, compute_type = request.Settings.ComputeType,
+            device = Backend, compute_type = "auto", gpu_index = gpu.SelectedIndex-1, compute_mode = Mode,
             profile = request.Settings.SpeechProfile, audio_enhancement = request.Settings.AudioEnhancement,
             filler_mode = request.Settings.FillerMode, speech_recovery = request.Settings.SpeechRecoveryMode,
             diarization_mode = request.Settings.SpeakerDiarization.Normalize().Mode,
@@ -1907,7 +2006,19 @@ public sealed class MultiObjectExportOptionsWindow : Window
     private readonly IReadOnlyList<FATCaption> _captions;
     private readonly AviUtl2ObjectTemplate _template;
     private readonly AviUtl2TextStyle _style;
-    private readonly double _fps;
+    private readonly TextBox _rate = new() { Width = 140 };
+    private readonly CheckBox _anchor = new() { Content = "冒頭の無音を保持（先頭に透明な1フレームを追加）", IsChecked = true };
+    public double ProjectFps { get; private set; }
+    private double ReadFps()
+    {
+        var parts = _rate.Text.Split('/');
+        static double Parse(string text) => double.TryParse(text, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : double.NaN;
+        var fps = Parse(parts[0]) / (parts.Length == 2 ? Parse(parts[1]) : 1);
+        if (parts.Length > 2 || !double.IsFinite(fps) || fps <= 0 || fps > 1000)
+            throw new FatException("FPS", "プロジェクトのFPSを 60、30000/1001 などの形式で入力してください。");
+        return fps;
+    }
     private readonly ComboBox _mode = new() { Width = 220 };
     private readonly TextBox _startLayer = new() { Text = "1", Width = 72 };
     private readonly TextBox _maxLayers = new() { Text = "8", Width = 72 };
@@ -1917,8 +2028,8 @@ public sealed class MultiObjectExportOptionsWindow : Window
 
     public MultiObjectExportOptionsWindow(IReadOnlyList<FATCaption> captions, AviUtl2ObjectTemplate template, AviUtl2TextStyle style, double fps)
     {
-        _captions = captions; _template = template; _style = style; _fps = fps;
-        Title = "一括 .object 出力（Experimental）"; Width = 590; Height = 430; MinWidth = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        _captions = captions; _template = template; _style = style; _rate.Text = fps.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Title = "一括 .object 出力（Experimental）"; Width = 620; Height = 540; MinWidth = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(20) }; Content = panel;
         panel.Children.Add(new TextBlock { Text = "複数の通常テキストを1つの .object にまとめます", FontSize = 18, FontWeight = FontWeights.SemiBold });
         panel.Children.Add(new TextBlock { Text = "実機で確認済みの複数オブジェクト形式を使います。最初は2件で読み込みを確認してください。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
@@ -1926,6 +2037,11 @@ public sealed class MultiObjectExportOptionsWindow : Window
         _mode.Items.Add(new ComboBoxItem { Content = "単一レイヤー（重なりはエラー）", Tag = AviUtl2LayerPlacementMode.SingleLayer });
         _mode.Items.Add(new ComboBoxItem { Content = "手動レイヤー（指定レイヤー固定）", Tag = AviUtl2LayerPlacementMode.Manual });
         _mode.SelectedIndex = 0;
+        AddRow(panel, "プロジェクトFPS:", _rate);
+        panel.Children.Add(_anchor);
+        _rate.TextChanged += (_,_) => UpdatePreview();
+        _anchor.Checked += (_,_) => UpdatePreview();
+        _anchor.Unchecked += (_,_) => UpdatePreview();
         AddRow(panel, "配置方式:", _mode);
         AddRow(panel, "開始レイヤー:", _startLayer);
         AddRow(panel, "自動レイヤー上限:", _maxLayers);
@@ -1947,20 +2063,20 @@ public sealed class MultiObjectExportOptionsWindow : Window
     }
     private AviUtl2MultiObjectExportOptions ReadOptions() => new AviUtl2MultiObjectExportOptions((AviUtl2LayerPlacementMode)((ComboBoxItem)_mode.SelectedItem).Tag,
         int.TryParse(_startLayer.Text, out var start) ? start : 0, int.TryParse(_maxLayers.Text, out var max) ? max : 0,
-        int.TryParse(_gapFrames.Text, out var gap) ? gap : -1).Validate();
+        int.TryParse(_gapFrames.Text, out var gap) ? gap : -1, ExclusiveEndTime: true, PreserveLeadingGap: _anchor.IsChecked == true).Validate();
     private void UpdatePreview()
     {
         try
         {
-            var plan = new AviUtl2MultiObjectExporter(_template, _style).Plan(_captions, _fps, ReadOptions());
+            var plan = new AviUtl2MultiObjectExporter(_template, _style).Plan(_captions, ReadFps(), ReadOptions());
             var layers = plan.Select(item => item.Layer).Distinct().Order().ToArray();
-            _preview.Text = $"プレビュー: {plan.Count} 件 / 使用レイヤー {string.Join(", ", layers)} / 範囲 Layer {layers.First()}–{layers.Last()}\n同じ開始時刻は、字幕一覧の順序を維持します。";
+            _preview.Text = $"プレビュー: {plan.Count} 件 / 使用レイヤー {string.Join(", ", layers)} / 範囲 Layer {layers.First()}–{layers.Last()}\n配置位置は {(_anchor.IsChecked == true ? 0 : plan[0].StartFrame)} フレーム（0始まり）。AviUtl2とFPSを合わせてください。";
         }
         catch (FatException error) { _preview.Text = $"この設定では出力できません: {error.Message}"; }
     }
     private void Confirm()
     {
-        try { Options = ReadOptions(); _ = new AviUtl2MultiObjectExporter(_template, _style).Plan(_captions, _fps, Options); DialogResult = true; }
+        try { ProjectFps = ReadFps(); Options = ReadOptions(); _ = new AviUtl2MultiObjectExporter(_template, _style).Plan(_captions, ProjectFps, Options); DialogResult = true; }
         catch (FatException error) { MessageBox.Show(this, error.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 }
@@ -2618,6 +2734,12 @@ public sealed class PersistentPythonWorker : IDisposable
         return normalized[..Math.Min(normalized.Length, MaximumStderrCharacters)];
     }
 
+    public bool ReleaseWhenIdle()
+    {
+        if (!_gate.Wait(0)) return false;
+        try { Reset(); return true; }
+        finally { _gate.Release(); }
+    }
     private void Reset()
     {
         _writer?.Dispose(); _reader?.Dispose();
@@ -2633,9 +2755,29 @@ public sealed class App : Application
     [STAThread]
     public static void Main()
     {
+        System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        AppDomain.CurrentDomain.UnhandledException+=(_,e)=>AviUtl2FAT.Core.Typography.Log(e.ExceptionObject.GetType());
+        using var instance = new Mutex(false, @"Local\AltFactor.Main", out bool first);
+        if (!first) { FatWindow.Forward(); return; }
         var app = new App { ShutdownMode = ShutdownMode.OnMainWindowClose };
         var mainWindow = new FatWindow();
+
         app.MainWindow = mainWindow;
+        mainWindow.ConnectHost();
         app.Run(mainWindow);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+

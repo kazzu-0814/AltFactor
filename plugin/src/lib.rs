@@ -16,7 +16,7 @@ use windows_sys::Win32::System::LibraryLoader::{
     GetModuleFileNameW, GetModuleHandleExW,
 };
 
-const TITLE: &str = "AviUtl2 AltFactor";
+const TITLE: &str = "AltFactor";
 static STARTING: AtomicBool = AtomicBool::new(false);
 static EDIT_HANDLE: GlobalEditHandle = GlobalEditHandle::new();
 
@@ -37,13 +37,13 @@ impl GenericPlugin for FatPlugin {
     fn register(&mut self, host: &mut HostAppHandle) {
         EDIT_HANDLE.init(host.create_edit_handle());
         // The SDK uses '\\' to create menu levels.  Keep FAT with the other
-        // User-facing plugins: 編集 → プラグイン → AviUtl2 AltFactor → AltFactor を開く.
-        host.register_edit_menu("プラグイン\\AviUtl2 AltFactor\\AltFactor を開く", open_fat);
-        host.register_edit_menu("プラグイン\\AviUtl2 AltFactor\\動画を選択して開始", open_media);
-        host.register_edit_menu("プラグイン\\AviUtl2 AltFactor\\ログを開く", open_logs);
-        host.register_edit_menu("プラグイン\\AviUtl2 AltFactor\\AviUtl2 AltFactor について", open_about);
-        host.register_edit_menu("プラグイン\\AviUtl2 AltFactor\\開発者\\Effect一覧をログ出力", dump_effects);
-        host.register_edit_menu("プラグイン\\AviUtl2 AltFactor\\開発者\\Effect設定項目をログ出力", dump_effect_items);
+        // User-facing plugins: 編集 → プラグイン → AltFactor → AltFactor を開く.
+        host.register_edit_menu("プラグイン\\AltFactor\\AltFactor を開く", open_fat);
+        host.register_edit_menu("プラグイン\\AltFactor\\動画を選択して開始", open_media);
+        host.register_edit_menu("プラグイン\\AltFactor\\ログを開く", open_logs);
+        host.register_edit_menu("プラグイン\\AltFactor\\AltFactor について", open_about);
+        host.register_edit_menu("プラグイン\\AltFactor\\開発者\\Effect一覧をログ出力", dump_effects);
+        host.register_edit_menu("プラグイン\\AltFactor\\開発者\\Effect設定項目をログ出力", dump_effect_items);
     }
 }
 

@@ -16,10 +16,12 @@ public sealed record FATCaption(
     string? OutputLanguage = null,
     string SpeakerId = "A")
 {
+    public Typography? Typeface {get;init;}
     public FATCaption Validate()
     {
+        Typeface?.Check();
         if (string.IsNullOrWhiteSpace(Id)) throw new FatException("FAT_CAPTION_INVALID", "Caption ID is required.");
-        if (StartTime < 0 || EndTime < StartTime) throw new FatException("FAT_CAPTION_INVALID", "Caption timing is invalid.");
+        if (!double.IsFinite(StartTime) || !double.IsFinite(EndTime) || StartTime < 0 || EndTime < StartTime) throw new FatException("FAT_CAPTION_INVALID", "Caption timing is invalid.");
         return this with { OriginalTranscript = OriginalTranscript ?? string.Empty, Text = Text ?? string.Empty, SpeakerId = SpeakerIds.Normalize(SpeakerId) };
     }
 }
@@ -47,7 +49,7 @@ public sealed record SpeakerTimelineEntry(double StartTime, double EndTime, stri
 {
     public SpeakerTimelineEntry Validate()
     {
-        if (StartTime < 0 || EndTime < StartTime) throw new FatException("FAT_SPEAKER_TIMELINE_INVALID", "Speaker timeline timing is invalid.");
+        if (!double.IsFinite(StartTime) || !double.IsFinite(EndTime) || StartTime < 0 || EndTime < StartTime) throw new FatException("FAT_SPEAKER_TIMELINE_INVALID", "Speaker timeline timing is invalid.");
         return this with { SpeakerId = SpeakerIds.Normalize(SpeakerId) };
     }
 }

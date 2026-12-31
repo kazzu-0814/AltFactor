@@ -1,78 +1,61 @@
-# AviUtl2 AltFactor
+# AltFactor V2.0.6 RC6
 
-**Formerly AviUtl2FAT**
+[English](README_EN.md) · [変更履歴](CHANGELOG.md) · [既知の問題](KNOWN_ISSUES.md)
 
-AviUtl2FATは、Local AI Factoryへの進化に伴い「AviUtl2 AltFactor」へ名称を変更しました。別プロジェクトではなく、AviUtl2FATから継続して開発されているプロジェクトです。
+**ソース限定の未署名Pre-release。正式版はHOLD。** Windows x64で初代AviUtlとAviUtl2向けに音声から字幕を作成し、本文・時刻・フォント・文字スタイルを編集できます。
 
-## V2.0 Stable — FATからの正式アップデート
+## 導入と削除
 
-AviUtl2 AltFactor V2.0 Stable は、AviUtl2FAT V1.x の後継となる正式アップデートです。既存の設定・モデル設定・保存パス・作業データは、互換性のため維持される %LOCALAPPDATA%\\AviUtl2FAT からそのまま引き継がれます。
+[ビルド手順](BUILD-RC6.md)で作成したファイルを隔離環境に配置してください。AviUtl2はユーザーデータの Plugin に生成した AviUtl2FAT フォルダーを配置し、初代は下記のx86プラグインを使います。終了後、追加したフォルダーまたは AltFactor.auf と専用のアプリを取り除きます。旧版と共有する設定や下書きはバックアップしてください。
 
-V1.x ユーザーへの更新を確実に届けるため、V2.0 の移行期間中は既存の GitHub Releases 更新経路を維持します。新しいインストーラーの表示名とファイル名は AltFactor へ移行しますが、Windows の Upgrade GUID、AviUtl2 Plugin 配置先、内部 Worker／IPC 名は変更しません。
+## Whisper と MCP
 
-AviUtl2 AltFactor（オルトファクター）は、音声認識、編集可能な字幕、ローカルAI、AviUtl2テキストオブジェクト出力を扱うLocal AI Factoryです。認識結果とAI出力は、常に出力前に編集できます。
+RTX 4060での認識を確認しました。モデルは別途必要です。[MCP](MCP.md) では Worker を stdio で接続し、フォント・書式を照会して変更案をローカルで確認できます。セッションキーを共有しないでください。外部再接続と長時間動作は未確認です。
 
-## V2.0 Stable distribution
+## 操作と制限
 
-### V2.0.3 stability and optimization update
 
-- Gemma 4 model downloads now report distinct connection, authentication, metadata, download, verification, and installation phases, with transferred-byte progress during weight retrieval.
-- Per-model operation locking prevents GUI and PowerShell diagnostics from downloading the same model concurrently; cancelled downloads retain reusable cache data and can be retried safely.
-- The included `Test-AltFactorGemma.ps1` diagnostic verifies Hugging Face access and can probe a real Gemma weight transfer without requiring a full model download.
-- Gemma 4 E2B has been verified through Hugging Face metadata and weight access, PowerShell diagnostics, and local subtitle generation from the AltFactor UI.
-- The model-management window now cancels outstanding status checks and model operations when it closes, so stale work cannot update a later window instance.
-- Gemma load, validation, and download operations have explicit cancellation and retry-safe failure states; an AI error leaves the rest of AltFactor usable.
-- The persistent Python worker continuously drains and bounds retained stderr diagnostics, preventing an unusually noisy native dependency from consuming unbounded memory or blocking its pipe.
-- Model unload no longer forces a full Python garbage collection, avoiding an unnecessary UI-visible worker stall.
+同じ効果内に本文が複数あるテンプレートや重複キーのある書式は読み込めません。原本を残し、コピーで重複を解消してください。設定は旧版と共有するため隔離ユーザーで評価してください。
 
-### V2.0.2 bug-fix and stability update
+**HOLD・未署名の開発評価版**。プロジェクトのコピーで使用してください。Windows x64用です。AviUtl2にはポータブル版の Plugin 以下を使用します。初代は自分でビルドしたx86版とEXOを使用します。認識環境は RUNTIME_SETUP.md を参照してください。
 
-- Gemma 4 downloads now use the `huggingface_hub` library already present in the optional Python runtime instead of assuming that an `hf` command-line executable exists.
-- An interrupted Gemma download remains in its model directory and can be retried; access-denied and runtime-missing errors are returned as actionable messages without crashing AltFactor.
-- The installer creates the canonical AltFactor shortcuts without numbered duplicates. During an upgrade, it removes only the canonical legacy `AviUtl2 FAT.lnk` in the standard Start Menu or Desktop location, and only after it verifies both that link and its new AltFactor replacement point to this installation.
-- Existing FAT plugin folders, AppData, models, and other user data are not renamed, moved, or deleted.
+字幕を読み込み、行を選んで「字幕書式」を開きます。フォント欄は先頭文字で検索できます。色はRGBの16進6桁です。保存・読込には同じ英数字のプリセット名を使います。「選択に適用」または「全字幕に適用」で反映します。作業を保存してから出力してください。個別指定はテンプレートのサイズや位置より優先します。影、縁幅、揃えはプレビューのみ、EXOの字間と行間は固定です。AviUtl2 2.1.24で日本語1件の描画を確認。全書式は未確認です。30fpsで2秒なら一括出力は0～59になります。旧APIの直接出力は終端を含むため注意してください。
 
-### V2.0.1 transition and performance update
+編集後30秒以内を目安にローカルの autosave-RC6 に保存します。前回分は起動時に確認し、復元後は別名で保存してください。作業ファイルと previous の履歴には本文・素材パスを含みます。不要な履歴は確認のうえ削除してください。
 
-- A clean installation now uses the `AviUtl2-AltFactor` plugin directory and `%LOCALAPPDATA%\AviUtl2AltFactor` for new persistent data.
-- An existing `AviUtl2FAT` plugin or AppData directory is detected and used in place without renaming, copying, deleting, or redownloading models.
-- The AI / speech model manager renders first and starts model/runtime checks after the window becomes visible.
-- AI backends and the Python worker remain inactive until a user invokes an AI, model-management, or recognition operation.
-- V2.1 Control Mode foundations are isolated in interfaces and a lightweight orchestration service; V2.0.1 does not start Control Mode or an AI model at startup.
-- Compatibility identifiers, including the installer AppId and internal executable names, remain unchanged.
+## 以前のバージョンのガイド
+# AltFactor V2.0.6 RC4 — Universal GPU Optimization
 
-- Windows 10/11 x64 and AviUtl2 are supported.
-- The release build is .NET self-contained: users do not need .NET SDK, Rust, Cargo, Node.js, Git, or a system Python installation.
-- Whisper and Gemma model weights are intentionally not bundled and can only be acquired by an explicit Model Manager action.
-- The installer is named `AviUtl2-AltFactor-Setup-x.x.x-x64.exe`. It preserves an existing `AviUtl2FAT` Plugin folder and uses `AviUtl2-AltFactor` only for a clean installation; it does not modify `.aup2` files, user projects, or other plugins.
-- The V2.0 Stable release asset is `AviUtl2-AltFactor-Setup-2.0.0-x64.exe`.
-- Existing logs and user settings remain in `%LOCALAPPDATA%\AviUtl2FAT`; a clean V2.0.1 installation uses `%LOCALAPPDATA%\AviUtl2AltFactor`.
+未署名の開発評価版です。正式公開判定は HOLD です。
+右側の「GPU・認識設定」で「GPUを検査」を押すと、推論用のCUDAデバイスとDXGIメモリ容量を確認できます。手動CUDAは検出後に選択でき、実際のモデル初期化は認識開始時に確認します。自動選択は無音2秒で候補を2回ずつ試し、2回目の速度と空きVRAMから選択します。低メモリモードでは60秒単位で処理します。高速はビーム幅1、高精度は8です。品質の改善は未保証です。
+CPUを選ぶとGPU試験を省略します。CUDAに失敗した場合はCPUでの再試行を確認し、異常終了時はCPUを明示して再実行してください。Vulkan、HIP、OpenVINO、SYCL、DirectML、QNNは未実装です。
+標準配布にはPython、モデル、CUDA DLLを含めません。検証時はPython 3.14、CTranslate2 4.8.2、smallを使用しました。追加パッケージの照合手順はCUDA12の検証済みファイル専用です。
+Windows x64 評価版。設定保存先・内部実行ファイル名と AppId は従来通りです。Pythonとモデルは別途必要です。
+初代は AltFactor.auf を aviutl.exe と同じ場所に置き、設定メニューの AltFactor for AviUtl One を表示します。設定 ボタンで FAT 内の AviUtl2FAT.App.exe を指定できます。現在の素材を送る と出力先が One に切り替わります。選択範囲・現在位置は参照用です。別音声や拡張編集独自の素材は本体で手動選択してください。幅、高さ、rate、scale を確認して EXO を保存し、拡張編集に読み込んでください。
+AviUtl2 は Plugin 内の AviUtl2FAT フォルダーを配置してください。更新時は両ホストと本体を終了してください。
 
-For installation and normal use, read [QUICKSTART.md](QUICKSTART.md). For a pre-release gate and known release blockers, read [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+## 従来機能のガイド
 
-## Developer installer verification
 
-The manually triggered GitHub Actions workflow `Build AltFactor Installer` restores and tests the .NET, Python, and Rust components, builds the Windows installer with the existing `package-v1.0.ps1` and Inno Setup pipeline, verifies its Windows metadata, and uploads only the installer plus its SHA-256 file. It does not create a tag or GitHub Release. The downloaded artifact must still pass a manual AviUtl2FAT V1.1.7 to AviUtl2 AltFactor V2.0 upgrade test before a Stable release is published.
+映像を、誰もがクリエイティブに。
 
-FAT (Formation Auto Text) は、ATT v0.6 の分離実行・Python/faster-whisper・FFmpeg の資産を参照して再構築した AviUtl2 向け字幕基盤です。C# 実行バイナリの逆コンパイルは行っていません。
+Windows x64、.NET 8 Desktop Runtime 向け。旧版の作業ツリーを基にした独立候補です。既存設定と下書きの保存場所を共有するため、プロジェクトのコピーで試してください。One の字幕出力は EXO 形式です。署名と実機検証は配布前に確認してください。
 
-## v0.7 の処理経路
+1. src/AviUtl2FAT.App/bin/Release/net8.0-windows/AviUtl2FAT.App.exe をこの配置のまま起動します。再ビルドはルートで dotnet build -c Release を実行します。
+2. 右欄で AviUtl One を選びます。AviUtl2 が初期値です。One の検出は AVIUTL_HOME、アプリ直下、デスクトップの aviutl フォルダー、Program Files (x86) と C、D ドライブ直下の AviUtl フォルダーが対象です。
+3. 必要なら素材を開く前に Low Memory Mode を選択します。プレビューを停止します。動画・音声を選び「字幕を作成」を押します。省メモリ認識は話者識別・通常の認識プロファイル・認識漏れの再探索を使いません。
+4. 表で本文と時刻を校正し、編集計画は確認後に反映します。取り消しや下書き復元は [旧版の手順](README-204.md) を参照してください。
+5. One の設定欄に幅、高さ、FPS分子、分母、レイヤー、文字サイズ、下余白を半角空白区切りで入力します。例は 1920 1080 30000 1001 1 48 80 です。30fpsなら分子30、分母1です。素材からの自動設定はありません。
+6. 「選択した編集ソフトへ出力」で保存します。One は拡張編集のオブジェクトファイルのインポートで読み込み、先頭位置・FPS・空白・改行を確認してください。AviUtl2 は既存の .object 等を利用できます。「一時 .object」は常にTwo用です。
 
-`AviUtl2 → FAT Rust plugin → FAT App → fat-app-ipc v1 → FAT Worker → fat-python v1 → Python Engine → faster-whisper / PassthroughProvider → editable FATCaption → PlacementAdapter → placement JSON`
+## 認識環境
 
-`PassthroughProvider` is always available and preserves recognized text. The v0.7.1 Python Engine keeps a persistent JSON Lines command boundary with `speech.recognize`, `ai.generate`, `ai.rewrite`, `ai.shorten`, and `engine.status`. Gemma, Llama, and Japanese AI are safe stubs until their inference backends are intentionally installed.
+省メモリ版は PATH の python または ALTFACTOR_PYTHON に指定した64bit実行ファイルを使います。faster-whisper、NumPy、runtime/ffmpeg の ffmpeg.exe と ffprobe.exe、ローカルのCTranslate2形式モデルが必要です。モデルは %LOCALAPPDATA%/AviUtl2ATT/runtime/models/small または ALTFACTOR_MODEL 指定フォルダーです。自動ダウンロードしません。通常版は [環境設定](RUNTIME_SETUP.md) を参照してください。
 
-## 開発
+停止した場合は同じ素材、モデル、言語で再実行すると完了した60秒区間を再利用します。中間字幕が %TEMP%/AltFactor-One に平文で残ります。再開不要なら処理停止後に該当キャッシュを削除できます。認識成功後に分割JSONを削除するため、後続の読込失敗時は再認識が必要です。
 
-1. 既存 ATT ランタイムを再利用する場合は `./sync-att-assets.ps1` を実行します。既存 ATT の内容は変更しません。
-2. `./build.ps1 -SyncAttAssets` を実行します。
-3. `dotnet test AviUtl2FAT.sln` を実行します。
+[検証・メモリ比較と残課題](LEGACY-REPORT.md) / [変更履歴](CHANGELOG.md) / [ライセンス](LICENSE) / [第三者表記](THIRD_PARTY_NOTICES.txt)
 
-この環境の ATT v0.6 には直接の AviUtl2 テキストオブジェクト生成 API が含まれていないため、v0.7 は ATT と互換な `.placement.json` を出力します。AviUtl2 側の正式なオブジェクト作成 API が提供されるまで、これは通常テキストオブジェクトに変換するための安全な中間形式です。字幕そのものは FAT の DataGrid で直接編集できます。
 
-## 安全性
 
-- Rust プラグインは UI を別プロセスとして起動し、AviUtl2 へ例外を伝播させません。
-- Worker は Named Pipe 上でエラーを構造化して返します。
-- Python の ATT 既存処理は CUDA→CPU フォールバック、FFmpeg/ffprobe 検証、キャンセル、進捗通知を維持します。
-- クラウド Provider は v0.7 で呼び出されません。API キーも保持しません。
+AviUtl2 の一括 .object 出力で先頭の空白を保持する場合、プロジェクトと同じ FPS を指定し、タイムラインの先頭へドロップしてください。最初の字幕まで空白があるときは透明な位置合わせ用オブジェクトが1フレーム入ります。

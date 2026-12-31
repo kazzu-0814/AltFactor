@@ -72,10 +72,7 @@ public static class ShortcutSettingsStore
     public static async Task SaveAsync(string path, ShortcutSettings settings, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? throw new InvalidOperationException("Shortcut settings directory is required."));
-        var temporaryPath = path + ".tmp";
-        await using (var stream = File.Create(temporaryPath))
-            await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
-        File.Move(temporaryPath, path, true);
+        await FatFiles.WriteUtf8AtomicAsync(path,JsonSerializer.Serialize(settings,JsonOptions),cancellationToken);
     }
 }
 

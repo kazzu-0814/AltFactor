@@ -29,8 +29,9 @@ public sealed record FatDraft(
     {
         if (!string.Equals(Format, FormatName, StringComparison.Ordinal) || SchemaVersion != CurrentSchemaVersion)
             throw new FatException("FAT_DRAFT_UNSUPPORTED", "この作業ファイルの形式またはバージョンには対応していません。");
-        if (DurationSeconds < 0 || FramesPerSecond <= 0 || Captions is null)
+        if (DurationSeconds < 0 || FramesPerSecond <= 0 || Captions is null || Captions.Any(c=>c is null) || UndoSnapshots?.Any(s=>s is null||s.Any(c=>c is null))==true)
             throw new FatException("FAT_DRAFT_INVALID", "作業ファイルの動画情報または字幕情報が不正です。");
+        foreach(var snapshot in UndoSnapshots??[])foreach(var row in snapshot)row.Validate();
         return this with { Captions = Captions.Select(caption => caption.Validate()).OrderBy(caption => caption.StartTime).ThenBy(caption => caption.EndTime).ToArray(), SpeakerMetadata = SpeakerMetadata?.Normalize() };
     }
 }
@@ -61,7 +62,7 @@ public static class FatDraftStore
             return (draft ?? throw new JsonException("Draft is empty.")).Validate();
         }
         catch (FatException) { throw; }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException)
         {
             throw new FatException("FAT_DRAFT_INVALID", "作業ファイルを読み込めませんでした。破損していないか確認してください。", error);
         }

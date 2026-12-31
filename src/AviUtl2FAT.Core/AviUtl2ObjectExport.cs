@@ -18,7 +18,7 @@ public sealed record AviUtl2ObjectTemplate(string RawText, bool HasUtf8Bom, stri
 {
     public string RenderText(string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) throw new FatException("OBJECT_TEXT_INVALID", "Object text must not be empty.");
+        if (string.IsNullOrWhiteSpace(text) || text.Contains('\0')) throw new FatException("OBJECT_TEXT_INVALID", "Object text must be nonempty and free of NUL.");
         if (text.IndexOfAny(['\r', '\n']) >= 0) throw new FatException("OBJECT_TEXT_NEWLINE_UNSUPPORTED", "Multiline .object text is not enabled until its AviUtl2 serialization is verified.");
         var lines = SplitLines(RawText);
         var line = lines[TextLineIndex];
@@ -32,6 +32,8 @@ public sealed record AviUtl2ObjectTemplate(string RawText, bool HasUtf8Bom, stri
 
     public string RenderCaption(FATCaption caption, double fps, AviUtl2TextStyle style, int? startFrameOverride = null, int? endFrameOverride = null)
     {
+        var face=caption.Typeface?.Check();
+        if(face!=null) style=style with { Font=face.Font,Size=$"{face.Size}",Bold=face.Bold?1:0,Italic=face.Italic?1:0,TextColor=face.Color, OutlineColor=face.Edge,X=$"{face.X}",Y=$"{face.Y}" };
         var rendered = RenderText(caption.Text);
         var lines = SplitLines(rendered);
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -42,6 +44,7 @@ public sealed record AviUtl2ObjectTemplate(string RawText, bool HasUtf8Bom, stri
             ["B"] = style.Bold.ToString(), ["I"] = style.Italic.ToString(), ["X"] = style.X, ["Y"] = style.Y,
             ["拡大率"] = style.Scale, ["透明度"] = style.Opacity
         };
+        if(face!=null){values["字間"]=$"{face.Tracking}";values["行間"]=$"{face.Leading}";}
         for (var index = 0; index < lines.Count; index++)
         {
             var ending = GetLineEnding(lines[index]);
@@ -145,7 +148,11 @@ public static class AviUtl2ObjectTemplateParser
         var textLine = -1;
         for (var index = textSection + 1; index < lines.Count && !Trim(lines[index]).StartsWith("[Object.", StringComparison.Ordinal); index++)
         {
-            if (Trim(lines[index]).StartsWith("テキスト=", StringComparison.Ordinal)) { textLine = index; break; }
+            if (Trim(lines[index]).StartsWith("テキスト=", StringComparison.Ordinal)) 
+            {
+                if (textLine >= 0) throw new FatException("OBJECT_TEMPLATE_INVALID", "Duplicate テキスト property in the text effect.");
+                textLine = index;
+            }
         }
         if (textLine < 0) throw new FatException("OBJECT_TEMPLATE_INVALID", "The verified text property (テキスト=) was not found in the text effect.");
         return new AviUtl2ObjectTemplate(raw, hasBom, Path.GetFullPath(path), Convert.ToHexString(SHA256.HashData(bytes)), textLine);
@@ -178,17 +185,22 @@ public static class AviUtl2ObjectTemplateParser
 
     internal static async Task AtomicWriteAsync(string path, string content, bool bom, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-        var temporary = path + ".tmp";
-        byte[] prefix = bom ? Encoding.UTF8.Preamble.ToArray() : Array.Empty<byte>();
-        var body = Encoding.UTF8.GetBytes(content);
-        await using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
+        path = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            await stream.WriteAsync(prefix, cancellationToken);
-            await stream.WriteAsync(body, cancellationToken);
-            await stream.FlushAsync(cancellationToken);
+            byte[] prefix = bom ? Encoding.UTF8.Preamble.ToArray() : Array.Empty<byte>();
+            var body = Encoding.UTF8.GetBytes(content);
+            await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
+            {
+                await stream.WriteAsync(prefix, cancellationToken);
+                await stream.WriteAsync(body, cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+            }
+            File.Move(temporary, path, true);
         }
-        File.Move(temporary, path, true);
+        finally { File.Delete(temporary); }
     }
 
     private static string Trim(string line) => line.TrimEnd('\r', '\n');
@@ -208,7 +220,9 @@ public sealed record AviUtl2MultiObjectExportOptions(
     AviUtl2LayerPlacementMode Mode = AviUtl2LayerPlacementMode.Auto,
     int StartLayer = 1,
     int MaxAutoLayers = 8,
-    int MinimumGapFrames = 0)
+    int MinimumGapFrames = 0,
+    bool ExclusiveEndTime = false,
+    bool PreserveLeadingGap = false)
 {
     public AviUtl2MultiObjectExportOptions Validate()
     {
@@ -308,7 +322,7 @@ public sealed class AviUtl2MultiObjectExporter(AviUtl2ObjectTemplate template, A
     /// <summary>Creates a deterministic, stable plan without touching disk.</summary>
     public IReadOnlyList<AviUtl2ObjectPlacement> Plan(IReadOnlyList<FATCaption> captions, double fps, AviUtl2MultiObjectExportOptions? options = null)
     {
-        if (fps <= 0) throw new FatException("OBJECT_MULTI_FPS_INVALID", "FPS must be greater than zero.");
+        if (!double.IsFinite(fps) || fps <= 0) throw new FatException("OBJECT_MULTI_FPS_INVALID", "FPS must be greater than zero.");
         var value = (options ?? new AviUtl2MultiObjectExportOptions()).Validate();
         // Enumerable.OrderBy is stable, so equal StartTime values retain their input order.
         var valid = captions.Select((caption, order) => new { caption, order })
@@ -329,11 +343,13 @@ public sealed class AviUtl2MultiObjectExporter(AviUtl2ObjectTemplate template, A
             if (item.caption.StartTime < 0 || item.caption.EndTime <= item.caption.StartTime || end < start)
                 throw new FatException("OBJECT_MULTI_TIMING_INVALID", $"Caption '{item.caption.Id}' has invalid timing.");
 
+            // The host renders both frame endpoints. Preserve the legacy API default.
+            if (value.ExclusiveEndTime) end = Math.Max(start, end - 1);
             var selected = -1;
             for (var index = 0; index < layerEnds.Count; index++)
             {
                 var timeDoesNotOverlap = layerEnds[index].EndTime <= item.caption.StartTime;
-                var frameGapSatisfied = value.MinimumGapFrames == 0 || layerEnds[index].EndFrame + value.MinimumGapFrames < start;
+                var frameGapSatisfied = (!value.ExclusiveEndTime && value.MinimumGapFrames == 0) || (long)layerEnds[index].EndFrame + value.MinimumGapFrames < start;
                 if (timeDoesNotOverlap && frameGapSatisfied) { selected = index; break; }
             }
             if (selected < 0)
@@ -373,20 +389,30 @@ public sealed class AviUtl2MultiObjectExporter(AviUtl2ObjectTemplate template, A
         try
         {
             var content = new StringBuilder();
+            // ExEdit2 aligns the earliest object to the drop position.
+            var anchor = value.PreserveLeadingGap && plan[0].StartFrame > 0;
+            var shift = anchor ? 1 : 0;
+            if (anchor)
+            {
+                var style = AviUtl2TextStyle.Default with { Opacity = "100.00" };
+                content.Append(AviUtl2ObjectTemplate.CreateStandard().RenderMultiObjectCaption(
+                    new FATCaption("origin", 0, 1 / fps, "", "AltFactor 位置合わせ"),
+                    fps, style, 0, plan[0].Layer, 0, 0));
+            }
             foreach (var placement in plan)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                content.Append(template.RenderMultiObjectCaption(placement.Caption, fps, _style, placement.ObjectIndex, placement.Layer, placement.StartFrame, placement.EndFrame));
+                content.Append(template.RenderMultiObjectCaption(placement.Caption, fps, _style, placement.ObjectIndex + shift, placement.Layer, placement.StartFrame, placement.EndFrame));
             }
             await AviUtl2ObjectTemplateParser.AtomicWriteAsync(filePath, content.ToString(), template.HasUtf8Bom, cancellationToken);
             var manifest = new
             {
                 format = "fat-object-export", version = 2, capability = "experimental", object_file = Path.GetFileName(filePath), fps,
-                layer_mode = value.Mode.ToString(), start_layer = value.StartLayer, max_auto_layers = value.MaxAutoLayers, minimum_gap_frames = value.MinimumGapFrames,
+                has_origin_marker = anchor, layer_mode = value.Mode.ToString(), start_layer = value.StartLayer, max_auto_layers = value.MaxAutoLayers, minimum_gap_frames = value.MinimumGapFrames,
                 template = new { template.SourcePath, template.Sha256 },
                 captions = plan.Select(placement => new
                 {
-                    caption_id = placement.Caption.Id, speaker_id = placement.Caption.SpeakerId, object_index = placement.ObjectIndex, layer = placement.Layer,
+                    caption_id = placement.Caption.Id, speaker_id = placement.Caption.SpeakerId, object_index = placement.ObjectIndex + shift, layer = placement.Layer,
                     start_time = placement.Caption.StartTime, end_time = placement.Caption.EndTime,
                     start_frame = placement.StartFrame, end_frame = placement.EndFrame, text = placement.Caption.Text,
                     style = _style, source_caption_id = placement.Caption.Id, split_source_id = placement.Caption.Id
@@ -408,3 +434,6 @@ public sealed class AviUtl2MultiObjectExporter(AviUtl2ObjectTemplate template, A
     public Task<AviUtl2MultiObjectExportResult> ExportAsync(string filePath, IReadOnlyList<FATCaption> captions, double fps, int layer, CancellationToken cancellationToken)
         => ExportAsync(filePath, captions, fps, new AviUtl2MultiObjectExportOptions(AviUtl2LayerPlacementMode.SingleLayer, layer, 1), cancellationToken);
 }
+
+
+

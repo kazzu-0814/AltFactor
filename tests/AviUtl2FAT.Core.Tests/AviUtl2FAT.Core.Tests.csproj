@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/AviUtl2FAT.Worker/AviUtl2FAT.Worker.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\AviUtl2FAT.Core\AviUtl2FAT.Core.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />

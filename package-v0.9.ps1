@@ -37,4 +37,4 @@ $required = @('AviUtl2FAT.aux2', 'FAT\AviUtl2FAT.App.exe', 'FAT\AviUtl2FAT.Worke
 foreach ($relative in $required) { if (-not (Test-Path -LiteralPath (Join-Path $payload $relative))) { throw "Package validation failed: $relative" } }
 if ($IncludeRuntime -and -not (Test-Path -LiteralPath (Join-Path $app 'runtime\python-env\Scripts\python.exe'))) { throw 'Package validation failed: runtime Python is missing.' }
 
-[pscustomobject]@{ Product = 'AviUtl2 FAT'; Version = '0.9.8'; Payload = $payload; RuntimeIncluded = [bool]$IncludeRuntime } | ConvertTo-Json
+[pscustomobject]@{ Product = 'AltFactor'; Version = '0.9.8'; Payload = $payload; RuntimeIncluded = [bool]$IncludeRuntime } | ConvertTo-Json

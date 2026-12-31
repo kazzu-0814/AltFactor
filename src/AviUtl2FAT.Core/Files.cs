@@ -46,15 +46,21 @@ public static class FatFiles
         if (string.IsNullOrWhiteSpace(path)) throw new FatException("FAT_OUTPUT_PATH_INVALID", "出力先が指定されていません。");
         var fullPath = Path.GetFullPath(path); var directory = Path.GetDirectoryName(fullPath) ?? ".";
         Directory.CreateDirectory(directory);
-        var temporary = fullPath + ".tmp";
+        var temporary = fullPath + "."+Guid.NewGuid().ToString("N")+".tmp";
         try
         {
             await File.WriteAllTextAsync(temporary, contents, new System.Text.UTF8Encoding(false), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporary, fullPath, true);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             throw new FatException("FAT_OUTPUT_WRITE_FAILED", "ファイルを書き出せませんでした。保存先の権限と使用中のファイルを確認してください。", error);
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch(Exception e) when(e is IOException or UnauthorizedAccessException){Typography.Log(e.GetType());}
         }
     }
 }

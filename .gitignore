@@ -29,3 +29,17 @@ config/*.local.json
 .env
 .vscode/
 .idea/
+
+.env.*
+*.dmp
+*.key
+*.pem
+*.pfx
+*.log
+*.mp4
+*.wav
+*.auf
+*.aux2
+.venv/
+evidence/*
+!evidence/fixture5/

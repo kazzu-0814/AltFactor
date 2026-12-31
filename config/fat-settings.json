@@ -1,0 +1,14 @@
+{
+  "version": "0.7",
+  "providerId": "passthrough",
+  "captionStyle": "verbatim",
+  "language": "ja",
+  "uiLanguage": "ja-JP",
+  "recognitionLanguage": "auto",
+  "captionOutputLanguage": "ja",
+  "recognitionModel": "small",
+  "device": "auto",
+  "computeType": "auto",
+  "fps": 30.0,
+  "confirmBeforeCloudSend": true
+}
