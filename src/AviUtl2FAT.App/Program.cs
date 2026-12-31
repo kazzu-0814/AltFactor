@@ -83,7 +83,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
     private int _audioGeneration;
     private double _volume = 0.7;
     private const int TargetFramesPerSecond = 10;
-    private const int MaximumCachedFrames = 24;
+    private const int MaximumCachedFrames = 12;
     private const int AudioChunkSeconds = 30;
 
     public FfmpegFramePreviewBackend(Image image, string runtimeRoot)
@@ -195,6 +195,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
             _frameCancellation?.Cancel();
             _frameCancellation?.Dispose();
             _frameCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _frameCancellation.CancelAfter(TimeSpan.FromSeconds(45));
             requestCancellation = _frameCancellation;
         }
         var requestToken = requestCancellation.Token;
@@ -234,7 +235,7 @@ public sealed class FfmpegFramePreviewBackend : IVideoPreviewBackend
             start.ArgumentList.Add("-frames:v"); start.ArgumentList.Add("1");
             start.ArgumentList.Add("-vf"); start.ArgumentList.Add("scale='min(960,iw)':-2");
             start.ArgumentList.Add("-f"); start.ArgumentList.Add("image2pipe");
-            start.ArgumentList.Add("-vcodec"); start.ArgumentList.Add("mjpeg"); start.ArgumentList.Add("-q:v"); start.ArgumentList.Add("5"); start.ArgumentList.Add("pipe:1");
+            start.ArgumentList.Add("-vcodec"); start.ArgumentList.Add("bmp"); start.ArgumentList.Add("pipe:1");
             using var process = Process.Start(start) ?? throw new InvalidOperationException("FFmpegプレビューを起動できませんでした。");
             using var registration = requestToken.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch (InvalidOperationException) { } });
             var result = await Task.Run(async () =>
@@ -450,7 +451,7 @@ public sealed partial class FatWindow : Window
     private readonly string _previewSettingsPath = ApplicationDataPaths.Current.File("preview-settings.json");
     private readonly string _shortcutSettingsPath = ApplicationDataPaths.Current.File("shortcut-settings.json");
     private readonly string _speakerSettingsPath = ApplicationDataPaths.Current.File("speaker-settings.json");
-    private string _autosaveDirectory = ApplicationDataPaths.Current.Directory("autosave-RC6");
+    private string _autosaveDirectory = ApplicationDataPaths.Current.Directory("autosave-RC7");
     private readonly string _brandMigrationNoticePath = ApplicationDataPaths.Current.File("altfactor-v2-notice.json");
     private readonly DispatcherTimer _draftAutosaveTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private string? _input;
@@ -479,7 +480,7 @@ public sealed partial class FatWindow : Window
         // Defer the main window's hardware surfaces until playback is needed.
         SourceInitialized += (_, _) => SetPreviewRendering(false);
         _previewBackend = new FfmpegFramePreviewBackend(_previewImage, FindRuntime(AppContext.BaseDirectory));
-        AviUtl2FAT.Core.Typography.Fonts=()=>FontNames.Value; Title = $"AltFactor V2.0.6 RC6"; Width = 1200; Height = 780; MinWidth = 980; MinHeight = 620;
+        AviUtl2FAT.Core.Typography.Fonts=()=>FontNames.Value; Title = $"AltFactor V2.0.6 RC8"; Width = 1200; Height = 780; MinWidth = 980; MinHeight = 620;
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "OFF", Tag = "off" });
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "自動", Tag = "auto" });
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "ローカル", Tag = "local" });
@@ -2767,6 +2768,8 @@ public sealed class App : Application
         app.Run(mainWindow);
     }
 }
+
+
 
 
 

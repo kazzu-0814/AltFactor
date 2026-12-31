@@ -103,8 +103,15 @@ def recognize(source, output, language):
     cache.mkdir(parents=True, exist_ok=True)
     output.parent.mkdir(exist_ok=True, parents=True)
     folder = runtime / "ffmpeg"
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8-sig"))
+    if not {"ffmpeg.exe", "ffprobe.exe"} <= manifest.keys():
+        raise ValueError("FFmpeg manifest incomplete")
+    for name, expected in manifest.items():
+        with (folder / name).open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest().upper() != expected.upper():
+                raise ValueError(f"FFmpeg integrity error: {name}")
     duration = float(subprocess.check_output([folder / "ffprobe.exe", "-v", "error", "-show_entries",
-                     "format=duration", "-of", "csv=p=0", source]))
+                     "format=duration", "-of", "csv=p=0", source], timeout=90))
     if not 0 < duration < float("inf"):
         raise ValueError("素材の長さが不明です")
     worker = None
@@ -138,7 +145,7 @@ def recognize(source, output, language):
                 begin = max(0, offset - 3)
                 pcm = subprocess.check_output([folder / "ffmpeg.exe", "-nostdin", "-v", "error",
                       "-ss", str(begin), "-i", source, "-t", str(end + 3 - begin),
-                      "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"])
+                      "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], timeout=180)
                 audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
                 segments, _ = worker.transcribe(audio, language=None if language == "auto" else language,
                                                 word_timestamps=True, vad_filter=True, beam_size={"fast":1,"quality":8}.get(mode,5),
@@ -188,5 +195,6 @@ if __name__ == "__main__":
             run(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
             sys.exit(0)
         sys.exit(f"音声処理失敗 {type(exc).__name__}。音声・モデル・空き容量を確認してください (同じ素材・設定で再開可能)")
+
 
 

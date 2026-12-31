@@ -84,7 +84,10 @@ class EngineTests(unittest.TestCase):
 
     @patch("subprocess.Popen")
     def test_ffmpeg_failure(self, popen):
-        process=Mock();process.poll.side_effect=[None,1,1];process.stdout.readline.return_value="";process.stderr.read.return_value="failed";process.returncode=1;popen.return_value=process
+        import io
+        process = Mock(stdout=io.StringIO(""), stderr=io.StringIO("failed"), returncode=1)
+        process.poll.side_effect = [None, 1, 1]
+        popen.return_value = process
         with tempfile.TemporaryDirectory() as folder:
             exe = Path(folder) / "ffmpeg.exe"; exe.touch()
             with self.assertRaises(AttError): AudioConverter(exe).convert(Path("in.mp4"), Path("out.wav"))
@@ -171,3 +174,4 @@ class EngineTests(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+

@@ -52,6 +52,23 @@ def parser() -> argparse.ArgumentParser:
     return value
 
 
+def collect_segments(options, wav_path, total_seconds, cancel_file, collected):
+    from dataclasses import replace
+    for attempt in range(2):
+        throw_if_cancelled(cancel_file)
+        try:
+            segments, language = FasterWhisperRecognizer(options).recognize(wav_path, total_seconds)
+            collected.extend(segments)
+            return options, language
+        except AttError as error:
+            throw_if_cancelled(cancel_file)
+            if attempt or options.device != "cuda" or error.code not in ("ATT_MODEL_LOAD_FAILED", "TRANSCRIPTION_FAILED"):
+                raise
+            emit("status", message=f"CUDA、cuBLAS、cuDNN の構成を確認してください。CPU int8 で再試行します。{error}")
+            collected.clear()
+            options = replace(options, device="cpu", compute_type="int8", gpu_index=0)
+
+
 def main() -> int:
     args = parser().parse_args()
     try:
@@ -93,11 +110,12 @@ def main() -> int:
                                      device, compute_type, args.vad or profile.vad, args.model_dir,
                                      args.remove_spaces, args.remove_fillers,cancel_file,beam_size,args.best_of,args.temperature,
                                      args.word_timestamps,args.condition_on_previous_text,initial_prompt,cpu_threads)
-        throw_if_cancelled(cancel_file);segments, language = FasterWhisperRecognizer(options).recognize(wav_path, total_seconds)
+        language = args.language
         writer = OutputWriter(args.fps)
         collected=[]
         try:
-            for segment in segments: collected.append(segment)
+            options, language = collect_segments(options, wav_path, total_seconds, cancel_file, collected)
+            device, compute_type = options.device, options.compute_type
         except OperationCancelledError:
             partial=writer.build_result(args.input.name,language,args.model,collected,total_seconds,args.device,args.compute_type)
             partial["version"]="0.3";partial["status"]="cancelled";partial["is_partial"]=True

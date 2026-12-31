@@ -5,7 +5,10 @@ from .errors import AttError
 
 def probe(ffprobe: Path, source: Path) -> dict[str, object]:
     if not ffprobe.is_file(): raise AttError("ATT_ENV_FFPROBE_NOT_FOUND", f"ffprobeが見つかりません: {ffprobe}")
-    result = subprocess.run([str(ffprobe), "-v", "error", "-show_format", "-show_streams", "-of", "json", str(source)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, creationflags=0x08000000)
+    try:
+        result = subprocess.run([str(ffprobe), "-v", "error", "-show_format", "-show_streams", "-of", "json", str(source)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, timeout=90, creationflags=0x08000000)
+    except (subprocess.TimeoutExpired, OSError) as error:
+        raise AttError("ATT_MEDIA_PROBE_FAILED", str(error)) from error
     if result.returncode: raise AttError("ATT_MEDIA_PROBE_FAILED", result.stderr[-2000:])
     try: data=json.loads(result.stdout)
     except json.JSONDecodeError as error: raise AttError("ATT_MEDIA_PROBE_FAILED", "ffprobeのJSONが不正です") from error
@@ -15,3 +18,4 @@ def probe(ffprobe: Path, source: Path) -> dict[str, object]:
     except (TypeError,ValueError): data["duration_seconds"]=0.0
     data["audio"] = {"codec": audio.get("codec_name"), "sample_rate": audio.get("sample_rate"), "channels": audio.get("channels"), "bitrate": audio.get("bit_rate")}
     return data
+

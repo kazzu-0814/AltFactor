@@ -1,0 +1,2076 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "AltFactor",
+      "version": "2.0.6-RC8"
+    }
+  },
+  "components": [
+    {
+      "name": "aho-corasick",
+      "version": "1.1.5",
+      "type": "library",
+      "purl": "pkg:cargo/aho-corasick@1.1.5",
+      "scope": "optional"
+    },
+    {
+      "name": "anyhow",
+      "version": "1.0.104",
+      "type": "library",
+      "purl": "pkg:cargo/anyhow@1.0.104",
+      "scope": "optional"
+    },
+    {
+      "name": "autocfg",
+      "version": "1.5.1",
+      "type": "library",
+      "purl": "pkg:cargo/autocfg@1.5.1",
+      "scope": "optional"
+    },
+    {
+      "name": "aviutl2",
+      "version": "0.38.2",
+      "type": "library",
+      "purl": "pkg:cargo/aviutl2@0.38.2",
+      "scope": "optional"
+    },
+    {
+      "name": "aviutl2-fat-plugin",
+      "version": "2.0.6-rc.7",
+      "type": "library",
+      "purl": "pkg:cargo/aviutl2-fat-plugin@2.0.6-rc.7",
+      "scope": "optional"
+    },
+    {
+      "name": "aviutl2-macros",
+      "version": "0.38.2",
+      "type": "library",
+      "purl": "pkg:cargo/aviutl2-macros@0.38.2",
+      "scope": "optional"
+    },
+    {
+      "name": "aviutl2-sys",
+      "version": "0.38.2",
+      "type": "library",
+      "purl": "pkg:cargo/aviutl2-sys@0.38.2",
+      "scope": "optional"
+    },
+    {
+      "name": "bitflags",
+      "version": "2.13.1",
+      "type": "library",
+      "purl": "pkg:cargo/bitflags@2.13.1",
+      "scope": "optional"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.4",
+      "type": "library",
+      "purl": "pkg:cargo/cfg-if@1.0.4",
+      "scope": "optional"
+    },
+    {
+      "name": "comptime-if",
+      "version": "0.1.1",
+      "type": "library",
+      "purl": "pkg:cargo/comptime-if@0.1.1",
+      "scope": "optional"
+    },
+    {
+      "name": "crossbeam-utils",
+      "version": "0.8.22",
+      "type": "library",
+      "purl": "pkg:cargo/crossbeam-utils@0.8.22",
+      "scope": "optional"
+    },
+    {
+      "name": "crunchy",
+      "version": "0.2.4",
+      "type": "library",
+      "purl": "pkg:cargo/crunchy@0.2.4",
+      "scope": "optional"
+    },
+    {
+      "name": "dashmap",
+      "version": "6.2.1",
+      "type": "library",
+      "purl": "pkg:cargo/dashmap@6.2.1",
+      "scope": "optional"
+    },
+    {
+      "name": "decimal-rs",
+      "version": "0.1.44",
+      "type": "library",
+      "purl": "pkg:cargo/decimal-rs@0.1.44",
+      "scope": "optional"
+    },
+    {
+      "name": "duplicate",
+      "version": "2.0.1",
+      "type": "library",
+      "purl": "pkg:cargo/duplicate@2.0.1",
+      "scope": "optional"
+    },
+    {
+      "name": "either",
+      "version": "1.17.0",
+      "type": "library",
+      "purl": "pkg:cargo/either@1.17.0",
+      "scope": "optional"
+    },
+    {
+      "name": "env_filter",
+      "version": "1.0.1",
+      "type": "library",
+      "purl": "pkg:cargo/env_filter@1.0.1",
+      "scope": "optional"
+    },
+    {
+      "name": "half",
+      "version": "2.7.1",
+      "type": "library",
+      "purl": "pkg:cargo/half@2.7.1",
+      "scope": "optional"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.14.5",
+      "type": "library",
+      "purl": "pkg:cargo/hashbrown@0.14.5",
+      "scope": "optional"
+    },
+    {
+      "name": "heck",
+      "version": "0.5.0",
+      "type": "library",
+      "purl": "pkg:cargo/heck@0.5.0",
+      "scope": "optional"
+    },
+    {
+      "name": "itertools",
+      "version": "0.14.0",
+      "type": "library",
+      "purl": "pkg:cargo/itertools@0.14.0",
+      "scope": "optional"
+    },
+    {
+      "name": "lazy_static",
+      "version": "1.5.0",
+      "type": "library",
+      "purl": "pkg:cargo/lazy_static@1.5.0",
+      "scope": "optional"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.189",
+      "type": "library",
+      "purl": "pkg:cargo/libc@0.2.189",
+      "scope": "optional"
+    },
+    {
+      "name": "lock_api",
+      "version": "0.4.14",
+      "type": "library",
+      "purl": "pkg:cargo/lock_api@0.4.14",
+      "scope": "optional"
+    },
+    {
+      "name": "log",
+      "version": "0.4.33",
+      "type": "library",
+      "purl": "pkg:cargo/log@0.4.33",
+      "scope": "optional"
+    },
+    {
+      "name": "matchers",
+      "version": "0.2.0",
+      "type": "library",
+      "purl": "pkg:cargo/matchers@0.2.0",
+      "scope": "optional"
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.3",
+      "type": "library",
+      "purl": "pkg:cargo/memchr@2.8.3",
+      "scope": "optional"
+    },
+    {
+      "name": "nu-ansi-term",
+      "version": "0.50.3",
+      "type": "library",
+      "purl": "pkg:cargo/nu-ansi-term@0.50.3",
+      "scope": "optional"
+    },
+    {
+      "name": "num-bigint",
+      "version": "0.4.8",
+      "type": "library",
+      "purl": "pkg:cargo/num-bigint@0.4.8",
+      "scope": "optional"
+    },
+    {
+      "name": "num-integer",
+      "version": "0.1.47",
+      "type": "library",
+      "purl": "pkg:cargo/num-integer@0.1.47",
+      "scope": "optional"
+    },
+    {
+      "name": "num-rational",
+      "version": "0.4.2",
+      "type": "library",
+      "purl": "pkg:cargo/num-rational@0.4.2",
+      "scope": "optional"
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "type": "library",
+      "purl": "pkg:cargo/num-traits@0.2.19",
+      "scope": "optional"
+    },
+    {
+      "name": "once_cell",
+      "version": "1.21.4",
+      "type": "library",
+      "purl": "pkg:cargo/once_cell@1.21.4",
+      "scope": "optional"
+    },
+    {
+      "name": "parking_lot",
+      "version": "0.12.5",
+      "type": "library",
+      "purl": "pkg:cargo/parking_lot@0.12.5",
+      "scope": "optional"
+    },
+    {
+      "name": "parking_lot_core",
+      "version": "0.9.12",
+      "type": "library",
+      "purl": "pkg:cargo/parking_lot_core@0.9.12",
+      "scope": "optional"
+    },
+    {
+      "name": "pastey",
+      "version": "0.2.3",
+      "type": "library",
+      "purl": "pkg:cargo/pastey@0.2.3",
+      "scope": "optional"
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.17",
+      "type": "library",
+      "purl": "pkg:cargo/pin-project-lite@0.2.17",
+      "scope": "optional"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "type": "library",
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "scope": "optional"
+    },
+    {
+      "name": "proc-macro2-diagnostics",
+      "version": "0.10.1",
+      "type": "library",
+      "purl": "pkg:cargo/proc-macro2-diagnostics@0.10.1",
+      "scope": "optional"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47",
+      "type": "library",
+      "purl": "pkg:cargo/quote@1.0.47",
+      "scope": "optional"
+    },
+    {
+      "name": "raw-window-handle",
+      "version": "0.6.2",
+      "type": "library",
+      "purl": "pkg:cargo/raw-window-handle@0.6.2",
+      "scope": "optional"
+    },
+    {
+      "name": "redox_syscall",
+      "version": "0.5.18",
+      "type": "library",
+      "purl": "pkg:cargo/redox_syscall@0.5.18",
+      "scope": "optional"
+    },
+    {
+      "name": "regex",
+      "version": "1.13.1",
+      "type": "library",
+      "purl": "pkg:cargo/regex@1.13.1",
+      "scope": "optional"
+    },
+    {
+      "name": "regex-automata",
+      "version": "0.4.18",
+      "type": "library",
+      "purl": "pkg:cargo/regex-automata@0.4.18",
+      "scope": "optional"
+    },
+    {
+      "name": "regex-syntax",
+      "version": "0.8.11",
+      "type": "library",
+      "purl": "pkg:cargo/regex-syntax@0.8.11",
+      "scope": "optional"
+    },
+    {
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "type": "library",
+      "purl": "pkg:cargo/scopeguard@1.2.0",
+      "scope": "optional"
+    },
+    {
+      "name": "sharded-slab",
+      "version": "0.1.7",
+      "type": "library",
+      "purl": "pkg:cargo/sharded-slab@0.1.7",
+      "scope": "optional"
+    },
+    {
+      "name": "smallvec",
+      "version": "1.15.2",
+      "type": "library",
+      "purl": "pkg:cargo/smallvec@1.15.2",
+      "scope": "optional"
+    },
+    {
+      "name": "stack-buf",
+      "version": "0.1.6",
+      "type": "library",
+      "purl": "pkg:cargo/stack-buf@0.1.6",
+      "scope": "optional"
+    },
+    {
+      "name": "strum",
+      "version": "0.28.0",
+      "type": "library",
+      "purl": "pkg:cargo/strum@0.28.0",
+      "scope": "optional"
+    },
+    {
+      "name": "strum_macros",
+      "version": "0.28.0",
+      "type": "library",
+      "purl": "pkg:cargo/strum_macros@0.28.0",
+      "scope": "optional"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119",
+      "type": "library",
+      "purl": "pkg:cargo/syn@2.0.119",
+      "scope": "optional"
+    },
+    {
+      "name": "syn",
+      "version": "3.0.3",
+      "type": "library",
+      "purl": "pkg:cargo/syn@3.0.3",
+      "scope": "optional"
+    },
+    {
+      "name": "thiserror",
+      "version": "2.0.20",
+      "type": "library",
+      "purl": "pkg:cargo/thiserror@2.0.20",
+      "scope": "optional"
+    },
+    {
+      "name": "thiserror-impl",
+      "version": "2.0.20",
+      "type": "library",
+      "purl": "pkg:cargo/thiserror-impl@2.0.20",
+      "scope": "optional"
+    },
+    {
+      "name": "thread_local",
+      "version": "1.1.10",
+      "type": "library",
+      "purl": "pkg:cargo/thread_local@1.1.10",
+      "scope": "optional"
+    },
+    {
+      "name": "tracing",
+      "version": "0.1.44",
+      "type": "library",
+      "purl": "pkg:cargo/tracing@0.1.44",
+      "scope": "optional"
+    },
+    {
+      "name": "tracing-attributes",
+      "version": "0.1.31",
+      "type": "library",
+      "purl": "pkg:cargo/tracing-attributes@0.1.31",
+      "scope": "optional"
+    },
+    {
+      "name": "tracing-core",
+      "version": "0.1.36",
+      "type": "library",
+      "purl": "pkg:cargo/tracing-core@0.1.36",
+      "scope": "optional"
+    },
+    {
+      "name": "tracing-log",
+      "version": "0.2.0",
+      "type": "library",
+      "purl": "pkg:cargo/tracing-log@0.2.0",
+      "scope": "optional"
+    },
+    {
+      "name": "tracing-subscriber",
+      "version": "0.3.23",
+      "type": "library",
+      "purl": "pkg:cargo/tracing-subscriber@0.3.23",
+      "scope": "optional"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.24",
+      "type": "library",
+      "purl": "pkg:cargo/unicode-ident@1.0.24",
+      "scope": "optional"
+    },
+    {
+      "name": "valuable",
+      "version": "0.1.1",
+      "type": "library",
+      "purl": "pkg:cargo/valuable@0.1.1",
+      "scope": "optional"
+    },
+    {
+      "name": "version_check",
+      "version": "0.9.5",
+      "type": "library",
+      "purl": "pkg:cargo/version_check@0.9.5",
+      "scope": "optional"
+    },
+    {
+      "name": "windows",
+      "version": "0.62.2",
+      "type": "library",
+      "purl": "pkg:cargo/windows@0.62.2",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-collections",
+      "version": "0.3.2",
+      "type": "library",
+      "purl": "pkg:cargo/windows-collections@0.3.2",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-core",
+      "version": "0.62.2",
+      "type": "library",
+      "purl": "pkg:cargo/windows-core@0.62.2",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-future",
+      "version": "0.3.2",
+      "type": "library",
+      "purl": "pkg:cargo/windows-future@0.3.2",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-implement",
+      "version": "0.60.2",
+      "type": "library",
+      "purl": "pkg:cargo/windows-implement@0.60.2",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-interface",
+      "version": "0.59.3",
+      "type": "library",
+      "purl": "pkg:cargo/windows-interface@0.59.3",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.2.1",
+      "type": "library",
+      "purl": "pkg:cargo/windows-link@0.2.1",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-numerics",
+      "version": "0.3.1",
+      "type": "library",
+      "purl": "pkg:cargo/windows-numerics@0.3.1",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-result",
+      "version": "0.4.1",
+      "type": "library",
+      "purl": "pkg:cargo/windows-result@0.4.1",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-strings",
+      "version": "0.5.1",
+      "type": "library",
+      "purl": "pkg:cargo/windows-strings@0.5.1",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "type": "library",
+      "purl": "pkg:cargo/windows-sys@0.61.2",
+      "scope": "optional"
+    },
+    {
+      "name": "windows-threading",
+      "version": "0.2.1",
+      "type": "library",
+      "purl": "pkg:cargo/windows-threading@0.2.1",
+      "scope": "optional"
+    },
+    {
+      "name": "zerocopy",
+      "version": "0.8.56",
+      "type": "library",
+      "purl": "pkg:cargo/zerocopy@0.8.56",
+      "scope": "optional"
+    },
+    {
+      "name": "zerocopy-derive",
+      "version": "0.8.56",
+      "type": "library",
+      "purl": "pkg:cargo/zerocopy-derive@0.8.56",
+      "scope": "optional"
+    },
+    {
+      "name": "AviUtl2FAT.App",
+      "version": "2.0.6-rc.8",
+      "type": "library",
+      "purl": "pkg:nuget/AviUtl2FAT.App@2.0.6-rc.8"
+    },
+    {
+      "name": "Humanizer.Core",
+      "version": "2.14.1",
+      "type": "library"
+    },
+    {
+      "name": "Json.More.Net",
+      "version": "2.1.1",
+      "type": "library"
+    },
+    {
+      "name": "JsonPointer.Net",
+      "version": "5.3.1",
+      "type": "library"
+    },
+    {
+      "name": "JsonSchema.Net",
+      "version": "7.3.4",
+      "type": "library"
+    },
+    {
+      "name": "AviUtl2FAT.Core",
+      "version": "2.0.6-rc.8",
+      "type": "library",
+      "purl": "pkg:nuget/AviUtl2FAT.Core@2.0.6-rc.8"
+    },
+    {
+      "name": "FFmpeg",
+      "version": "8.1.4",
+      "type": "application",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "name": "Microsoft.NETCore.App",
+      "version": "10.0.16",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "49d59abed15d08c1369a9b8b4441dc472ef95a915d38c0c1090d0b2d6b5fa9e430cf4e6a410629afeab54dac4b3b0d102ebcdc07ae3930f5954dcf8fe0c30858"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "name": "Microsoft.WindowsDesktop.App",
+      "version": "10.0.16",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "CPython",
+      "version": "3.14.11"
+    },
+    {
+      "type": "library",
+      "name": "anyio",
+      "version": "4.17.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "211f4001d0faeb9c51acbb0555f063aa074a1b19f93ae577af258c1a4b6db765"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "av",
+      "version": "18.1.1+altfactor8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ec931da84b54dbf15fc8fe5693300307474b0255e6dae9eefe266d901855fb0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "certifi",
+      "version": "2026.11.20",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "click",
+      "version": "8.5.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "colorama",
+      "version": "0.4.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ctranslate2",
+      "version": "4.9.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63a8dad7a02731170338c978d9ec622af2260926a3b5e7463caaaf5e91629ea6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "faster_whisper",
+      "version": "1.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "filelock",
+      "version": "4.7.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flatbuffers",
+      "version": "26.12.11",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "h11",
+      "version": "0.16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "hf_xet",
+      "version": "1.8.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "314b8ad7f03acfa754cbe42f4e3776da9b5f5e53ee833a5de529ed098cceaaa2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "httpcore",
+      "version": "1.0.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "httpx",
+      "version": "0.29.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "huggingface_hub",
+      "version": "1.33.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "04e434b06e100eddbce9a6e817d72693a7884b10a79bd67ab48080d5c07eb899"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "idna",
+      "version": "3.22",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "numpy",
+      "version": "2.6.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b527e3b2b601d6c9cd38ff18bdc06c8a78f22d79f2c691044d0e21302c57774"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2b08ee990d00ab2ee129c5e039f7339963335a4d76f5bd22bfb4f896ae1cec0a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "packaging",
+      "version": "26.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pip",
+      "version": "26.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "protobuf",
+      "version": "7.37.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pyyaml",
+      "version": "6.0.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "141dbb7ddd9207ca020721adc8e4ab8ace1e05303a9c92d0d22f1a40201d30e1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1f0823bb00c5fdc98e487354d54dd55a03848d61a1a0bf29a68c77f24f3b26c3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tqdm",
+      "version": "4.70.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/AviUtl2FAT.aux2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3b83db154aca198167a05f6173a16fcc788c436622bef21b87e60ab0a0a377c2"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.App.deps.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5752c62a141941780ccdf532b1e3dee3b67f9f0ded740eb69b94545aa9451632"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.App.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "035b4ef976c66c32b8a3bda56dc76854ac23348d697a3f5632c71fbc6d9344e1"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.App.exe",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a4793a59b83846ab8ae7e0ad263aa9485831456c880c22fb75558fe04d959e23"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.App.runtimeconfig.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "69ff691ce34723b5d1064957b4ef1efb02a00d8daec7099ca1a78df98ebbb495"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.Core.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "998f422db6291b175b19a32523a77b53e55c25792027302a067a964fe060fc2d"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.Worker.deps.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "58e95899cb594b3fe154a608bb8a99726d7cc5f05cfaa3c5cb2fa7e57d2dc444"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.Worker.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d9ae1f9a18efaa11dc9595825b81f2139453090caab5a6d034ff276adcf94b26"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.Worker.exe",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cb47dc07f407bc9b5b39b1c5c42661587d8451c207bddf6e03d1b8428c4dcd7"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/AviUtl2FAT.Worker.runtimeconfig.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3e965cd7cfd553c2ff4e842d8d8019aaae2da0a21d92ff85a87573dd8d1b95c6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/en-US/AviUtl2FAT.App.resources.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b571a571d090caff47f6a9d262fa3bc9da85efc10e8765214b9214fb5ba50237"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/Humanizer.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d6853075547d7e303efd60354d911a2ff18edba582cda2fa59d91a2e5dcf9e98"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/ja-JP/AviUtl2FAT.App.resources.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cccc41e7cf1b29547a879548138fd43addf7eac729e05de93b28eb2b3bc4472"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/Json.More.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63baa1c228053c88dee29fa2f3fb007bad3282c241cdb768fbfe4a06e0eb224a"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/JsonPointer.Net.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "94f6e275163ccba97444bd1b080589456d0c45b73a318e9b93ab45ad98549b10"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/JsonSchema.Net.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b9def3b63178a679809f6a487f5ad35e746b421beb4511dbaa5fc8aca6d0702c"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/LICENSE",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a15984d55fb1ff879ca9ae02571cff440dece1250c2ae0736b258626a6e6ee7"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/cargo.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "695106b107a717ada306be55fbd5ee00e844672bbab3e87687ffebc530fc9286"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/dotnet-LICENSE.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f6839a61ce892b79c6549e2dc5a81fdbd240a0b260f8881216b45b7fda8b45d"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/dotnet-ThirdPartyNotices.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "387f2a4d457d0885d65589c117dab1bb9f36f2b8e0dfdcf807855078b05f5450"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/humanizer.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e24ec7f2eea5c5f4b3e2c08308109ba99b49b4b56ea7ff0e0a178f2bdd4bbce8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/json.more.net.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "baebca0309090f4eca1b7a82c836cc91e48b2b92139c2280fb0ff69af922c2ae"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/jsonpointer.net.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "baebca0309090f4eca1b7a82c836cc91e48b2b92139c2280fb0ff69af922c2ae"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/jsonschema.net.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "baebca0309090f4eca1b7a82c836cc91e48b2b92139c2280fb0ff69af922c2ae"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/licenses/python.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "576775a8f53403753557e75e65235cc9fce3924bc14e9eff9eccda5d6d36d864"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/av-18.1.1+altfactor8-cp311-abi3-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ec931da84b54dbf15fc8fe5693300307474b0255e6dae9eefe266d901855fb0"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/avcodec-62.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aad23aaaf6e57c24863c22d3a2b2f26ca3d00a0b6c46b85b199e1f8fdab36f0f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/avfilter-11.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6bbc8e6f0acd6f93aed37010e27f8dbfe3b32ea39d999ab35f38426f3ab687af"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/avformat-62.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "068edcb4cba6372df647ce0f34dc41640bcf6c36563f9bc6b0c277f73069f3fd"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/avutil-60.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9d00f5074cf6e7041a8685aef38b344cb570c0c952f494550fb7cad69c3a9021"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/build-inputs.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "08b7fa6d7eafe82274f15933f5da3329b88cab695712e08cff4921d7a0426b3d"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/COPYING.LGPLv2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/ffmpeg.exe",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cbc57dd203c8da3398dafa89359ed52863cad15fbaca38f45c0357cc5ca53bb7"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/ffmpeg.tar.xz",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/ffmpeg.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0baec81a5f6024a49cd119a98e1d03b83ecf3d1f66a2e36ef5f4d92704736b52"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/ffpatch.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fa2a33cebddec7a40bf9d0a94fa432e4dc08437fcd8abf8121f9700a574a45ca"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/ffprobe.exe",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0ba20731f0896081208dccd4722668f75f04a41a56421e354a2397a3b95645b4"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/ffprobe.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8429f3b17fff36623562a376a331281637dd0935d339eb0ea7687831647cb287"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/libwinpthread-1.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7b87d54fd8221f57bb51eee0c3cd0b8caf774c2bcc56cba1fa7b017f979a99d6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/LICENSE.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/manifest.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1d4a27d550a84b9807904ce969182ffe4c2dc5966953f68e48dde065a5554ce6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/swresample-6.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9ec767798e0d78528e87cd53d1d995888d48a503c7ba126f04ad63c28ac201ed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/swscale-9.dll",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8b3a84cddc3d14861cc736e51d09f29fc2a8eef943f98be884f8af0bb0abd042"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/ffmpeg/winpthreads/COPYING",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1c8d23063c3772b9435831410b31b51fef3d9cf2138a442dc367ef5d72239f67"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/locked.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a91072b26407e2e9fde87d2f9532f2c9f61dd7d0dc73f5610420b000519d5df"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/pins.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "85a4a1326404e0ae07f98d14ebafca7a6feeb2e9ace63ffd9ac2e37ed4a388ea"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/pip-26.3.1-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/__init__.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "38e75d6b1ff16304feb319c0d56790f6f9d8d28d11fc9848ce6997062e4f2af5"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/audio_converter.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b0ec2c791df0fdb9419f43e7bce6288b7ade70503d9e22c54e836bb94c86a028"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/cancellation.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0990c129c901d8f50894ec164418b489d70b17c41c9517007eae9cd977208a95"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/compute.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3f112621d294960ba96f54c31212f96d0c06b59cd00875887997538e9fe6dd15"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/diarization.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f636c2facded36e3c828e56b7886915e7065c63011f72da72bd91633e0063c0f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/errors.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e32ebe50dbe3ba76e2928cddf1d6ab5204007223167e55d2c04b411614d4a97b"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/media_probe.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6ea398fdb318a5455c8cf4aeafbd954d6b080c53188edc9c7e1d03fd66d62b35"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/model_service.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f1a2987a6a933b3bbeafa8772abf5a75adcfb1448e547e264543f5c519bf7b85"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/models.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "37d1be98709c4f8f8e21f8f5b16a5dff146ddee1cc73e93a3696658206dad14e"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/output_writer.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ee5bd8f3c9e792d990217f69723f39731afae6605cedc8918ffa9ab6b518afa"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/progress.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "74c4c061edeec257d8c891a2eca816f1640f9c40922c83a087896ef58676fd9e"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/recognition_service.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "667996b4c599c344e1b5304487925c158b4d0c66e3b211d06e35ed19f22ceaa3"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/recognizer.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f22a9ab85d9c8227c14958bf68b63126fc550775828557e264b1b338842cccd4"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/speech_pipeline.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5fd6d1d8d127cab44a2bd954ac7a8afca615d5c408ecd9247dde5c72d5a09d3"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/att_engine/speech_recovery.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6c44c1bc2242f6887edaf89cbea9e8bfa2e82af2490d08c371d02a59a02c5772"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/constraints.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4ba13e14f79fefd6b6a47004c4d2570cb429f630a6be4695f9c60579c313024e"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_engine/__init__.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5664bd236dc92589770b1b8adba124ba96325c2925627190a95e08dd0ae2edf0"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_engine/adaptive.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0332655ff1ea5a150cdd223a0210b21cc8e1ccc83911b463ea176756cbc23d8a"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_engine/model_manager.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e1be84bc69c7fb96e62beaafe2d90bb5810c3508842419f1acc076afcf158602"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_engine/models.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c73ab979c8f255778d99598e5981b785b08c8bd70d0ed867edb2ecd257c44f1"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_engine/providers.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "98ac5bdd4cc61bbc4695638493eb410838252dcb2dcd4c452bc56fe2b80596fc"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_engine/speech_pipeline.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e64b73a42e3d23afb940d7e54d8ff9a6f3ddcd01567f50302ccc60f414708a88"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/fat_worker.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dd134d55573a3b08d6d3a7c30970829ae4a0f58506420134c61250298497ce95"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/gemma_diagnostics.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "76b0fdc24133204475d53bcfd33edd8163ccf502f8e95914e9c35867115de694"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/model_manager.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "73fdb14f106dd93dc2b8c22062dfbb91786b5df3d0224679ce6cafc0d75e896d"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/one_worker.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aaecb3fefc720164e0bcaf1fa7c24b9794e7bae4abc512b9a812f3fa89a7a793"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/prompts/en/naturalize.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4460e5f075d68c8a85ae284028731c474f29bbc4ef5819a987847cb21af70c97"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/prompts/en/shorten.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3d3a88bea7af225f9c532d7686693a80939511a47667758dd6c55c3b6e441d55"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/prompts/ja/naturalize.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ed5ff25dddf4266b37bb37e04121ec29ec94d47183da24849d09fbb00e3f6929"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/prompts/ja/shorten.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d5588c4e59195bbd8b4cf17f2579813cb7d80ee497395eb1bc83ca1a1c077cb8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/recognize.py",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c1c419c88613334419bb89dea6c4b72c01b99c0a302f6bbe225c8c7cad0c066c"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/requirements-ai.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2f4a96826408cdeeb54c176591c25d425c214ae260a24e6a961f5791f48003e1"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/requirements-cpu.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dd285c5989e98e5363aeb973ccb9f7da5f0d35f3eaf9450bed667827f932131a"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/requirements-cuda.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1997ff1c2ab834018e4458d1844196ca166f8a75a92517d2e981903f999d76da"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/requirements-dev.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c396b793d549f644997109314b74c65937f5634b5325abe3cfc2aee4f739c1ef"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/requirements.lock",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bf0408fc724f2dbc802b9df44a7c763fee256fd74f8ec4f4e96efc330d5f1950"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/requirements.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a91072b26407e2e9fde87d2f9532f2c9f61dd7d0dc73f5610420b000519d5df"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/python/Test-AltFactorGemma.ps1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e975f4e2d3dc8bff56dfa3d4562ce93f8dfe54e6ec0e8f46628c1f15192fafe7"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/runtime/speech.ps1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3608f01fd82ac653bbd17f25040c1ba492b121f2486a420d9172b3b5885560b5"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/FAT/THIRD_PARTY_NOTICES.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "478cfe1899c1eb926d883973c5cdab4e2566a8af66a2bb59f36fd3d6e8aceaa5"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/payload/package.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "19b62a3fac4cdb1c3dd242f667e70aeabb354d7c7869f78d43b1d5514d7b2e29"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/python-3.14.11-amd64.exe",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/python-3.14.11-embed-amd64.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/anyio-4.17.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "211f4001d0faeb9c51acbb0555f063aa074a1b19f93ae577af258c1a4b6db765"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/certifi-2026.11.20-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/click-8.5.1-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/colorama-0.4.6-py2.py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/ctranslate2-4.9.5-cp314-cp314-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63a8dad7a02731170338c978d9ec622af2260926a3b5e7463caaaf5e91629ea6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/faster_whisper-1.2.1-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/filelock-4.7.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/flatbuffers-26.12.11-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/fsspec-2026.9.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/h11-0.16.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/hf_xet-1.8.2-cp38-abi3-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "314b8ad7f03acfa754cbe42f4e3776da9b5f5e53ee833a5de529ed098cceaaa2"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/httpcore-1.0.9-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/httpx-0.29.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/huggingface_hub-1.33.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "04e434b06e100eddbce9a6e817d72693a7884b10a79bd67ab48080d5c07eb899"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/idna-3.22-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/numpy-2.6.0-cp314-cp314-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b527e3b2b601d6c9cd38ff18bdc06c8a78f22d79f2c691044d0e21302c57774"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/onnxruntime-1.32.0-cp314-cp314-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2b08ee990d00ab2ee129c5e039f7339963335a4d76f5bd22bfb4f896ae1cec0a"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/packaging-26.4-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/pip-26.3.1-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/pyyaml-6.0.5-cp314-cp314-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "141dbb7ddd9207ca020721adc8e4ab8ace1e05303a9c92d0d22f1a40201d30e1"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/tokenizers-0.23.3-cp310-abi3-win_amd64.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1f0823bb00c5fdc98e487354d54dd55a03848d61a1a0bf29a68c77f24f3b26c3"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/tqdm-4.70.2-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/bundle/wheels/typing_extensions-4.16.0-py3-none-any.whl",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "one/AltFactor.auf",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7e9fe5dc28099267a4a7ce055d4bde47caff14a76b934fc22464359b13e9454f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/core.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d1259eddbd6dcbceee3ec848373bbd22dffc49961807fea1912e2da29ce61e74"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "work/desktop.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a9cd791a6f2439f13042effa8ac18904910510ac923d30771b5fed16d58c3df2"
+        }
+      ]
+    }
+  ]
+}

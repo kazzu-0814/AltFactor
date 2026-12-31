@@ -1,8 +1,8 @@
-# RC6 の制限 / Known issues
+# 既知の問題と未確認事項
 
-- AviUtl2 2.0.54では自動配置に失敗。2.1.24で配置と描画を確認。Automatic placement failed on 2.0.54. Placement and rendering were observed on 2.1.24.
-- 影・縁幅・揃えはプレビュー限定。EXOの字間と行間は固定。Shadow, outline width and alignment are preview-only. EXO spacing is fixed.
-- 重複キーと複数本文を含む書式には制限があります。Duplicate keys and multiple text fields can prevent import.
-- 下書きやキャッシュに字幕とパスが残ります。Drafts and caches may retain text and paths. External AI checks failed. AMD and Intel GPU paths remain unverified.
-
-See RELEASE_DECISION.md for open tests.
+- AviUtl2 2.0.54 で報告された自動配置の失敗は全面解決を確認できていません。今回の修正はテンプレート境界に限定されます。2.1.24 でも .object を別名保存し、先頭フレーム、空白区間、レイヤー、フォントを確認してください。One の EXO を実際に拡張編集へ取り込む作業も未検証です。
+- 互換性維持のため両プラグインは RC7 バイナリです。プラグインのバージョン表示が RC7 の場合があります。本体タイトルは RC8 です。
+- テスト機では cublas64_12.dll が不足しており、CUDA 実推論は未確認です。CPU int8 で処理できます。GPU ランタイムとモデルは別途必要です。
+- 音声環境またはモデルの準備失敗時は本体を残して終了コード 8 を返します。再セットアップしてください。電源断、使用中ファイル、セキュリティポリシー、証明書検証不可の場合の完全復元は保証できません。旧 python-env と個人データは保持します。
+- 設定退避の対象は従来の設定ディレクトリ直下の JSON です。オフライン版は依存ファイルを同梱していますが、ネットワークを物理的に遮断したクリーン OS 試験は未実施です。
+- 8時間耐久、100往復、複数環境での長期安定性、全モデルの検証は未実施です。

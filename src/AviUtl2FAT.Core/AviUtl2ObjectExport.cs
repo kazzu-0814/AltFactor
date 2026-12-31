@@ -402,6 +402,9 @@ public sealed class AviUtl2MultiObjectExporter(AviUtl2ObjectTemplate template, A
             foreach (var placement in plan)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                // A saved template may omit its last newline. Keep each numbered section on a new line.
+                if (content.Length > 0 && content[^1] is not ('\r' or '\n'))
+                    content.Append(template.RawText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n");
                 content.Append(template.RenderMultiObjectCaption(placement.Caption, fps, _style, placement.ObjectIndex + shift, placement.Layer, placement.StartFrame, placement.EndFrame));
             }
             await AviUtl2ObjectTemplateParser.AtomicWriteAsync(filePath, content.ToString(), template.HasUtf8Bom, cancellationToken);
@@ -434,6 +437,7 @@ public sealed class AviUtl2MultiObjectExporter(AviUtl2ObjectTemplate template, A
     public Task<AviUtl2MultiObjectExportResult> ExportAsync(string filePath, IReadOnlyList<FATCaption> captions, double fps, int layer, CancellationToken cancellationToken)
         => ExportAsync(filePath, captions, fps, new AviUtl2MultiObjectExportOptions(AviUtl2LayerPlacementMode.SingleLayer, layer, 1), cancellationToken);
 }
+
 
 
 

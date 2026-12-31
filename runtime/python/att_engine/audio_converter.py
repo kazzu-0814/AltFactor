@@ -1,5 +1,5 @@
 from __future__ import annotations
-import subprocess, time
+import subprocess, time, threading, collections, uuid
 from pathlib import Path
 from .cancellation import OperationCancelledError, throw_if_cancelled
 from .errors import AttError
@@ -15,27 +15,41 @@ class AudioConverter:
         # destructive noise removal or modifying the source media.
         if enhancement in {"auto", "weak", "standard"}: filters.append("dynaudnorm=f=150:g=5")
         if enhancement == "standard": filters.append("afftdn=nr=6")
-        command=[str(self.ffmpeg_path),"-progress","pipe:1","-nostats","-y","-i",str(source),"-vn","-ac","1","-ar","16000"]
+        temp = destination.with_name(uuid.uuid4().hex + ".wav")
+        command=[str(self.ffmpeg_path),"-nostdin","-loglevel","error","-progress","pipe:1","-nostats","-y","-i",str(source),"-vn","-ac","1","-ar","16000"]
         if filters: command += ["-af", ",".join(filters)]
-        command += ["-c:a","pcm_s16le",str(destination)]
+        command += ["-c:a","pcm_s16le",str(temp)]
         try: process=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding="utf-8",errors="replace",creationflags=0x08000000)
         except OSError as error: raise AttError("ATT_MEDIA_CONVERT_FAILED",f"FFmpegを起動できません: {error}") from error
+        progress = collections.deque(maxlen=1)
+        errors = collections.deque(maxlen=12)
+        def drain(stream, buffer):
+            with stream:
+                for line in stream:
+                    if buffer is errors or line.startswith("out_time_ms="): buffer.append(line[-2000:].strip())
+        readers = [threading.Thread(target=drain, args=pair, daemon=True)
+                   for pair in [(process.stdout, progress), (process.stderr, errors)]]
         try:
+            for reader in readers: reader.start()
+            deadline = time.monotonic() + max(1800, total_seconds * 2)
             while process.poll() is None:
-                if cancel_file is not None and cancel_file.exists():
-                    emit("cancel_acknowledged",message="FFmpeg変換中にキャンセル要求を受信しました")
-                    process.terminate()
-                    try: process.wait(timeout=2)
-                    except subprocess.TimeoutExpired: process.kill()
-                    raise OperationCancelledError("音声変換をキャンセルしました")
-                line=process.stdout.readline().strip() if process.stdout else ""
+                throw_if_cancelled(cancel_file)
+                if time.monotonic() > deadline:
+                    raise AttError("ATT_MEDIA_CONVERT_FAILED", "FFmpeg timeout")
+                line = progress.popleft() if progress else ""
                 if line.startswith("out_time_ms=") and total_seconds>0:
                     try:
                         processed=int(line.split("=",1)[1])/1_000_000
                         emit("progress",stage="convert",value=10+min(10,processed/total_seconds*10),processed_seconds=processed,total_seconds=total_seconds,message="音声を正規化しています")
                     except ValueError: pass
                 elif not line: time.sleep(.05)
-            stderr=process.stderr.read() if process.stderr else ""
-            if process.returncode != 0: raise AttError("ATT_MEDIA_CONVERT_FAILED",f"音声変換に失敗しました: {stderr[-2000:]}")
+            for reader in readers: reader.join(2)
+            if process.returncode:
+                raise AttError("ATT_MEDIA_CONVERT_FAILED", "FFmpeg: " + " ".join(errors)[-2000:])
+            throw_if_cancelled(cancel_file)
+            temp.replace(destination)
         finally:
-            if process.poll() is None: process.kill()
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            temp.unlink(missing_ok=True)

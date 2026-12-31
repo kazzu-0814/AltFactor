@@ -51,8 +51,9 @@ public sealed record Typography(string Font="Meiryo",int Size=48,string Color="f
         try{
             var dir=ApplicationDataPaths.Current.Directory("diagnostics");
             Directory.CreateDirectory(dir);
-            File.AppendAllText(Path.Combine(dir,"rc6.log"),$"{DateTime.UtcNow:O} {error.Name}\n");
+            File.AppendAllText(Path.Combine(dir,"rc7.log"),$"{DateTime.UtcNow:O} {error.Name}\n");
         }catch(Exception e)when(e is IOException or UnauthorizedAccessException){System.Diagnostics.Trace.WriteLine("Crash log unavailable");}
     }
 }
+
 

@@ -66,11 +66,22 @@ static async Task RunRecognitionAsync(RecognitionRequest request, string? reques
     var python = ExistingPath(request.Settings.PythonPath, ResolvePythonExecutable(runtime));
     var engine = Path.Combine(runtime, "python", "fat_worker.py");
     var legacyRecognizer = Path.Combine(runtime, "python", "recognize.py");
-    var ffmpeg = ExistingPath(request.Settings.FfmpegPath, Path.Combine(runtime, "ffmpeg", "ffmpeg.exe"));
-    var ffprobe = ExistingPath(request.Settings.FfprobePath, Path.Combine(runtime, "ffmpeg", "ffprobe.exe"));
+    var ffmpeg = Path.Combine(runtime, "ffmpeg", "ffmpeg.exe");
+    var ffprobe = Path.Combine(runtime, "ffmpeg", "ffprobe.exe");
     var models = request.Settings.ModelDirectory ?? Path.Combine(runtime, "models");
     if (!File.Exists(python) || !File.Exists(engine) || !File.Exists(legacyRecognizer)) throw new FatException("FAT_RUNTIME_MISSING", "Python FAT engine or recognition runtime was not found. Check the FAT runtime directory.");
     if (!File.Exists(ffmpeg) || !File.Exists(ffprobe)) throw new FatException("FAT_FFMPEG_MISSING", "FFmpeg or ffprobe was not found.");
+    var media = Path.Combine(runtime, "ffmpeg");
+    var hashes = JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(Path.Combine(media, "manifest.json")));
+    foreach (var path in Directory.GetFiles(media).Where(f => f.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)).Concat(new[]{ffmpeg,ffprobe}))
+    {
+        using var stream = File.OpenRead(path);
+        var digest = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(stream, cancellationToken));
+        if (hashes == null || !hashes.TryGetValue(Path.GetFileName(path), out var expected) || expected != digest)
+            throw new FatException("FAT_FFMPEG_INVALID", "FFmpeg integrity check failed. Run setup again.");
+    }
+    if (hashes == null || hashes.Keys.Any(k => !File.Exists(Path.Combine(media,k))))
+        throw new FatException("FAT_FFMPEG_INVALID", "Incomplete FFmpeg installation.");
     var session = Path.Combine(runtime, "sessions", Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(session);
     var output = request.OutputPath;
@@ -92,8 +103,11 @@ static async Task RunRecognitionAsync(RecognitionRequest request, string? reques
     // emitting a valid Unicode error/progress message.
     startInfo.Environment["PYTHONUTF8"] = "1";
     startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
-    var process = new Process { StartInfo = startInfo };
+    using var process = new Process { StartInfo = startInfo };
     process.Start();
+    using var cancellation = cancellationToken.Register(() => StopChild(process));
+    try
+    {
     var pythonRequest = new
     {
         protocol = FatProtocols.PythonProtocol,
@@ -117,10 +131,10 @@ static async Task RunRecognitionAsync(RecognitionRequest request, string? reques
     await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(pythonRequest, WorkerJson.Options));
     process.StandardInput.Close();
     var errorTask = process.StandardError.ReadToEndAsync();
-    while (!process.StandardOutput.EndOfStream)
+    while (await process.StandardOutput.ReadLineAsync(cancellationToken) is { } line)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var line = await process.StandardOutput.ReadLineAsync(cancellationToken);
+
         if (string.IsNullOrWhiteSpace(line)) continue;
         using var document = JsonDocument.Parse(line);
         var pythonMessage = document.RootElement;
@@ -140,6 +154,15 @@ static async Task RunRecognitionAsync(RecognitionRequest request, string? reques
     var standardError = await errorTask;
     if (process.ExitCode != 0) throw new FatException("FAT_RECOGNITION_FAILED", "Speech recognition failed.", standardError.Length == 0 ? null : new Exception(standardError));
     await writer.WriteLineAsync(JsonSerializer.Serialize(new FatIpcMessage("completed", requestId, new { output }), WorkerJson.Options));
+    }
+    finally { StopChild(process); }
+}
+
+static void StopChild(Process child)
+{
+    try { if (!child.HasExited) { child.Kill(true); child.WaitForExit(5000); } }
+    catch (InvalidOperationException) { }
+    catch (System.ComponentModel.Win32Exception ex) { Console.Error.WriteLine(ex.Message); }
 }
 
 static string ExistingPath(string? preferred, string fallback) => !string.IsNullOrWhiteSpace(preferred) && File.Exists(preferred) ? preferred : fallback;

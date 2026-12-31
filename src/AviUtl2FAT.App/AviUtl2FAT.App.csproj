@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <TieredCompilation>false</TieredCompilation>
-    <Version>2.0.6-rc.6</Version>
+    <Version>2.0.6-rc.8</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,14 +20,15 @@
   -->
   <Target Name="CopyFatWorkerToAppOutput" AfterTargets="Build" Condition="'$(SkipFatWorkerDeployment)' != 'true'">
     <ItemGroup>
-      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net8.0\AviUtl2FAT.Worker.exe" />
-      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net8.0\AviUtl2FAT.Worker.dll" />
-      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net8.0\AviUtl2FAT.Worker.deps.json" />
-      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net8.0\AviUtl2FAT.Worker.runtimeconfig.json" />
+      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net10.0-windows\AviUtl2FAT.Worker.exe" />
+      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net10.0-windows\AviUtl2FAT.Worker.dll" />
+      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net10.0-windows\AviUtl2FAT.Worker.deps.json" />
+      <FatWorkerDeploymentFiles Include="$(MSBuildThisFileDirectory)..\AviUtl2FAT.Worker\bin\$(Configuration)\net10.0-windows\AviUtl2FAT.Worker.runtimeconfig.json" />
     </ItemGroup>
     <Copy SourceFiles="@(FatWorkerDeploymentFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
+
 
 
 

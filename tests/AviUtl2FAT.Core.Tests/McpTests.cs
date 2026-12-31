@@ -36,7 +36,7 @@ public class McpTests
             for(int i=0;i<2;i++)
             {
                 var worker=Environment.GetEnvironmentVariable("AF_TEST_WORKER") ??
-                    Path.GetFullPath("../../../../../src/AviUtl2FAT.Worker/bin/"+new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name+"/net8.0/AviUtl2FAT.Worker.exe",AppContext.BaseDirectory);
+                    Path.GetFullPath("../../../../../src/AviUtl2FAT.Worker/bin/"+new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name+"/net10.0-windows/AviUtl2FAT.Worker.exe",AppContext.BaseDirectory);
                 using var p=Process.Start(new ProcessStartInfo(worker,"--mcp "+key){
                     UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,CreateNoWindow=true
                 })!;

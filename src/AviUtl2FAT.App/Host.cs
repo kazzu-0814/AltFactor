@@ -54,10 +54,10 @@ public sealed partial class FatWindow
     {
         if(WindowState==WindowState.Minimized) WindowState=WindowState.Normal;
         Show(); Activate();
-        if(args.FirstOrDefault()=="--aviutl2") { if(targetEditor.SelectedIndex!=0) targetEditor.SelectedIndex=0; Title="AltFactor V2.0.6 RC6 | AviUtl2"; return; }
+        if(args.FirstOrDefault()=="--aviutl2") { if(targetEditor.SelectedIndex!=0) targetEditor.SelectedIndex=0; Title="AltFactor V2.0.6 RC8 | AviUtl2"; return; }
         if(args.FirstOrDefault()!="--one") return;
         targetEditor.SelectedIndex=1;
-        Title="AltFactor V2.0.6 RC6 | AviUtl One";
+        Title="AltFactor V2.0.6 RC8 | AviUtl One";
         if(args.Length!=11)return;
         var fields=exoOptions.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
         if(fields.Length==7 && args.Skip(1).Take(4).All(x=>int.TryParse(x,out var v)&&v>0))

@@ -81,7 +81,7 @@ public sealed class LocalMcp(EditSession session, string[] selection)
             if(method=="initialize")
             {
                 initialized=true;
-                result=new { protocolVersion="2025-06-18", capabilities=new { tools=new {} },serverInfo=new { name="altfactor",version="2.0.6-rc.6" } };
+                result=new { protocolVersion="2025-06-18", capabilities=new { tools=new {} },serverInfo=new { name="altfactor",version="2.0.6-rc.8" } };
             }
             else if(method=="ping") result=new {};
             else if(!initialized) return Fail(-32600,"Initialize first");

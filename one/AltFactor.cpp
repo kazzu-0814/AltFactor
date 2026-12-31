@@ -71,7 +71,7 @@ static BOOL callback(HWND h,UINT msg,WPARAM wp,LPARAM,void* edit,FILTER* fp) try
 } catch(...){MessageBoxW(h,L"連携処理に失敗しました。素材のパスと空きメモリを確認してください。",L"AltFactor",MB_ICONERROR);return FALSE;}
 extern "C" FILTER_DLL* __stdcall GetFilterTable(){
  static FILTER_DLL f={};
- static char name[]="AltFactor for AviUtl One",version[]="AltFactor for AviUtl One V2.0.6 RC6";
+ static char name[]="AltFactor for AviUtl One",version[]="AltFactor for AviUtl One V2.0.6 RC7";
  f.flag=FILTER_FLAG_ALWAYS_ACTIVE|FILTER_FLAG_WINDOW_SIZE|FILTER_FLAG_EX_INFORMATION;
  f.name=name;f.information=version;f.x=250;f.y=145;f.func_WndProc=callback;
  return &f;

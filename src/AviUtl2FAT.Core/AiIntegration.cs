@@ -133,7 +133,7 @@ public sealed class CodexAppServerBackend(string? executablePath = null, TimeSpa
             start.ArgumentList.Add("app-server"); // official Codex App Server stdio transport
             _process = Process.Start(start) ?? throw new FatException("CODEX_APP_SERVER_START_FAILED", "Codex App Serverを開始できませんでした。");
             _writer = _process.StandardInput; _writer.AutoFlush = true; _reader = _process.StandardOutput; _stderr = _process.StandardError.ReadToEndAsync();
-            await RequestAsync("initialize", new { clientInfo = new { name = "aviutl2_altfactor", title = "AltFactor", version = "2.0.6-rc.6" } }, cancellationToken);
+            await RequestAsync("initialize", new { clientInfo = new { name = "aviutl2_altfactor", title = "AltFactor", version = "2.0.6-rc.8" } }, cancellationToken);
             await SendAsync(new { method = "initialized", @params = new { } }, cancellationToken);
             ConnectionState = CodexConnectionState.Connected;
         }
@@ -210,7 +210,7 @@ public sealed class CodexAppServerBackend(string? executablePath = null, TimeSpa
     public void Dispose() { Reset(CodexConnectionState.Disconnected); _gate.Dispose(); }
 }
 
-public sealed class FakeCodexAppServerBackend(string result = "今回はAltFactorを紹介します。") : IConnectableCodexBackend
+public sealed class FakeCodexAppServerBackend(string result = "今回はAviUtl2 FATを紹介します。") : IConnectableCodexBackend
 {
     public CodexConnectionState ConnectionState { get; private set; } = CodexConnectionState.Disconnected;
     public Task<CodexRuntimeStatus> GetStatusAsync(CancellationToken cancellationToken) => Task.FromResult(new CodexRuntimeStatus("fake-app-server", true, ConnectionState == CodexConnectionState.Connected, "fake-gui", true, ConnectionState.ToString()));
@@ -237,7 +237,7 @@ public static class CodexBackendSelector
     }
 }
 
-public sealed class FakeCodexBackend(string result = "今回はAltFactorを紹介します。") : ICodexBackend
+public sealed class FakeCodexBackend(string result = "今回はAviUtl2 FATを紹介します。") : ICodexBackend
 {
     public Task<CodexRuntimeStatus> GetStatusAsync(CancellationToken cancellationToken) => Task.FromResult(new CodexRuntimeStatus("fake-codex", true, true, null, false, "Fake backend"));
     public Task<string> GenerateAsync(string prompt, CancellationToken cancellationToken) => Task.FromResult(result);
@@ -462,7 +462,7 @@ public sealed class ClaudeCodeCliBackend(TimeSpan? timeout = null) : IClaudeCode
     private static string SafeDetail(string value) => string.IsNullOrWhiteSpace(value) ? "Claude Code CLI の実行に失敗しました。" : value.Trim()[..Math.Min(500, value.Trim().Length)];
 }
 
-public sealed class FakeClaudeCodeBackend(string result = "今回はAltFactorについて紹介します。") : IClaudeCodeBackend
+public sealed class FakeClaudeCodeBackend(string result = "今回はAviUtl2 FATについて紹介します。") : IClaudeCodeBackend
 {
     public Task<ExternalCliStatus> GetStatusAsync(CancellationToken cancellationToken) => Task.FromResult(new ExternalCliStatus("fake-claude", true, true, "Fake Claude Code backend"));
     public Task<string> GenerateAsync(string prompt, CancellationToken cancellationToken) => Task.FromResult(result);

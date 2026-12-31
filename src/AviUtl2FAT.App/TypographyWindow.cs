@@ -16,7 +16,7 @@ public sealed partial class FatWindow
         var rows=_captions.Select(c=>c.ToCaption()).ToArray();
         var selected=_captionGrid!.SelectedItems.Cast<CaptionRow>().Select(c=>c.Id).ToHashSet();
         var sample=rows.FirstOrDefault(c=>selected.Contains(c.Id))??rows[0];
-        var win=new Window{Title="字幕書式   /   RC6",Owner=this,Width=660,Height=730,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var win=new Window{Title="字幕書式   /   RC7",Owner=this,Width=660,Height=730,WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var box=new StackPanel{Margin=new Thickness(18)};
         win.Content=new ScrollViewer{Content=box,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var canvas=new Canvas{Height=170,ClipToBounds=true,Background=Brushes.SlateGray};
