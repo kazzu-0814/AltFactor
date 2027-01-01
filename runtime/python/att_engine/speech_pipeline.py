@@ -97,7 +97,7 @@ class TranscriptPostProcessor:
             weak_logprob = average_logprob is None or float(average_logprob) < -1.2
             if no_speech >= 0.85 and len(text) < 8 and weak_logprob:
                 continue
-            if text and text == previous and end - start < 3.0:
+            if text and text == previous and end - start < 3.0 and start <= float(result[-1]["end"]) + 0.05:
                 continue
             if not text:
                 continue
@@ -121,3 +121,41 @@ def warning_for(segment: dict[str, object], maximum_characters: int = 42) -> str
         return f"1行{len(text)}文字です。分割を検討してください"
     return None
 
+
+
+def trim_silent_tails(path: Path, segments: list[dict], cancel_file: Path | None) -> None:
+    # VAD can map a decoder boundary to the next speech island. Keep raw
+    # decoder timings in segment_start and segment_end for review.
+    import wave
+    from .cancellation import throw_if_cancelled
+    if not any(row["end"] - row["start"] > 8 for row in segments):
+        return
+    with wave.open(str(path), "rb") as wav:
+        rate = wav.getframerate()
+        width = wav.getsampwidth() * wav.getnchannels()
+        if wav.getsampwidth() != 2 or wav.getcomptype() != "NONE":
+            return
+        for idx, row in enumerate(segments):
+            if row["end"] - row["start"] <= 8:
+                continue
+            first = max(0, int(row["start"] * rate))
+            last = min(wav.getnframes(), math.ceil(row["end"] * rate))
+            # Only at a shared decoder boundary, allow 150 ms of the next
+            # onset. Otherwise even a single quiet sample must be retained.
+            adjacent = idx+1 < len(segments) and segments[idx+1]["start"] == row["end"]
+            cursor = last - int(0.15 * rate) if adjacent else last
+            scan_end = cursor
+            while cursor > first:
+                throw_if_cancelled(cancel_file)
+                offset = max(first, cursor - rate)
+                wav.setpos(offset)
+                chunk = wav.readframes(cursor - offset)
+                if len(chunk) != (cursor - offset) * width:
+                    raise EOFError("Truncated recognition PCM")
+                audible = len(chunk.rstrip(b"\x00"))
+                if audible:
+                    boundary = offset + (audible + width - 1) // width
+                    if scan_end - boundary >= 2 * rate:
+                        row["end"] = min(row["end"], boundary / rate + 0.20)
+                    break
+                cursor = offset

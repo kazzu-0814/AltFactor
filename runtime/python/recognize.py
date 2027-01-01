@@ -11,7 +11,7 @@ from att_engine.progress import emit
 from att_engine.recognizer import FasterWhisperRecognizer, RecognitionOptions
 from att_engine.media_probe import probe
 from att_engine.cancellation import OperationCancelledError, throw_if_cancelled
-from att_engine.speech_pipeline import TranscriptPostProcessor, build_initial_prompt, select_profile, warning_for
+from att_engine.speech_pipeline import trim_silent_tails, TranscriptPostProcessor, build_initial_prompt, select_profile, warning_for
 from att_engine.model_service import validate as validate_model
 from att_engine.speech_recovery import SpeechRecoverySettings, find_candidates, is_recoverable, merge_recovered, recovery_window
 
@@ -64,7 +64,7 @@ def collect_segments(options, wav_path, total_seconds, cancel_file, collected):
             throw_if_cancelled(cancel_file)
             if attempt or options.device != "cuda" or error.code not in ("ATT_MODEL_LOAD_FAILED", "TRANSCRIPTION_FAILED"):
                 raise
-            emit("status", message=f"CUDA、cuBLAS、cuDNN の構成を確認してください。CPU int8 で再試行します。{error}")
+            emit("status", message=f"CUDA、cuBLAS、cuDNN の構成を確認してください。CPU int8 で再試行します。{error.code}")
             collected.clear()
             options = replace(options, device="cpu", compute_type="int8", gpu_index=0)
 
@@ -146,6 +146,7 @@ def main() -> int:
                                  and is_recoverable(item, recovery_settings))
             collected = merge_recovered(collected, recovered)
             emit("progress", stage="recovery", value=96, message=f"認識漏れ補正を完了しました（追加 {len(recovered)} 件）")
+        trim_silent_tails(wav_path, collected, cancel_file)
         for index, item in enumerate(collected, start=1):
             # A clip recognizer starts segment ids at one.  Normalize only the
             # output identifiers after merging; timestamps remain untouched.

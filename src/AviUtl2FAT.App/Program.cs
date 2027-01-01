@@ -480,7 +480,7 @@ public sealed partial class FatWindow : Window
         // Defer the main window's hardware surfaces until playback is needed.
         SourceInitialized += (_, _) => SetPreviewRendering(false);
         _previewBackend = new FfmpegFramePreviewBackend(_previewImage, FindRuntime(AppContext.BaseDirectory));
-        AviUtl2FAT.Core.Typography.Fonts=()=>FontNames.Value; Title = $"AltFactor V2.0.6 RC8"; Width = 1200; Height = 780; MinWidth = 980; MinHeight = 620;
+        AviUtl2FAT.Core.Typography.Fonts=()=>FontNames.Value; Title = $"AltFactor V2.0.6 RC10"; Width = 1200; Height = 780; MinWidth = 980; MinHeight = 620;
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "OFF", Tag = "off" });
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "自動", Tag = "auto" });
         _diarizationMode.Items.Add(new ComboBoxItem { Content = "ローカル", Tag = "local" });

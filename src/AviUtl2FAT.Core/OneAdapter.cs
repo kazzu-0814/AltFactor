@@ -37,7 +37,7 @@ public sealed class OneAdapter(ExoSettings settings)
         int index=0;
         try
         {
-            using(var writer=new StreamWriter(temp,false,Encoding.GetEncoding(932,EncoderFallback.ExceptionFallback,DecoderFallback.ExceptionFallback)))
+            using(var writer=new StreamWriter(new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None),Encoding.GetEncoding(932,EncoderFallback.ExceptionFallback,DecoderFallback.ExceptionFallback)))
             {
                 writer.NewLine="\r\n";
                 writer.WriteLine($"[exedit]\r\nwidth={s.Width}\r\nheight={s.Height}\r\nrate={s.Rate}\r\nscale={s.Scale}\r\nlength={length}\r\naudio_rate=48000\r\naudio_ch=2");
@@ -61,6 +61,10 @@ public sealed class OneAdapter(ExoSettings settings)
             File.Move(temp,path,true);
             return index;
         }
-        finally { File.Delete(temp); }
+        finally
+        {
+            try { File.Delete(temp); }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) { Typography.Log(ex.GetType()); }
+        }
     }
 }

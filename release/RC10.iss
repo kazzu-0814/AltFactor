@@ -1,6 +1,6 @@
 ﻿#define AppName "AltFactor"
 #ifndef AppVersion
-  #define AppVersion "2.0.6-RC8"
+  #define AppVersion "2.0.6-RC10"
 #endif
 #ifndef NumericVersion
 #define NumericVersion "2.0.6.0"
@@ -13,7 +13,7 @@
 [Setup]
 AppId={{D63C1F27-3B64-4D1E-8C5F-6D908BDBA100}
 AppName={#AppName}
-AppVersion=V2.0.6 RC8
+AppVersion=V2.0.6 RC10
 AppPublisher={#AppPublisher}
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription={#AppName} Installer
@@ -234,7 +234,7 @@ begin
   Log('BackupSettings');
   Result := True;
   D := ExpandConstant('{localappdata}\')+Name+'\';
-  B := D+'Backup-RC8-'+GetDateTimeString('yyyymmddhhnnsszzz',#0,#0)+'\';
+  B := D+'Backup-RC10-'+GetDateTimeString('yyyymmddhhnnsszzz',#0,#0)+'\';
   if FindFirst(D+'*.json',F) then try
     repeat
       if not ForceDirectories(B) or not FileCopy(D+F.Name,B+F.Name,True) then begin
@@ -364,4 +364,5 @@ function GetCustomSetupExitCode: Integer;
 begin
   if SpeechFailed then Result := 8 else if PostComplete then Result := 0 else Result := 7;
 end;
+
 

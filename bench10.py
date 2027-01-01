@@ -1,6 +1,6 @@
 from pathlib import Path
 import shutil
-for v in ['RC8']:
+for v in ['RC10']:
  root=Path('../'+v)
  dest=Path('evidence')/v
  shutil.copytree(root/'src',dest/'src',ignore=shutil.ignore_patterns('obj','bin'))
@@ -15,6 +15,7 @@ for v in ['RC8']:
  change('AviUtl2FAT.App/Program.cs','var mainWindow = new FatWindow();','var mainWindow = new FatWindow{Left=-10000,Top=-10000,ShowInTaskbar=false,ShowActivated=false};')
  change('AviUtl2FAT.App/Program.cs','AltFactor.Main','AltFactor.Bench6')
  change('AviUtl2FAT.App/Host.cs','AltFactor.Host','AltFactor.BenchHost6')
+
 
 
 

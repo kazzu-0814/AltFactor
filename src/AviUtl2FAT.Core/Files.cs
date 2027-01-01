@@ -22,6 +22,10 @@ public static class FatFiles
                 !item.TryGetProperty("enabled", out var enabled) || enabled.GetBoolean(),
                 item.TryGetProperty("speaker_id", out var speaker) ? SpeakerIds.Normalize(speaker.GetString()) :
                 item.TryGetProperty("speaker", out var legacySpeaker) ? SpeakerIds.Normalize(legacySpeaker.GetString()) : "A")).ToArray();
+            if (segments.Any(s => !double.IsFinite(s.StartTime) || !double.IsFinite(s.EndTime) ||
+                s.StartTime < 0 || s.EndTime < s.StartTime ||
+                (s.Confidence is double confidence && !double.IsFinite(confidence))))
+                throw new FatException("FAT_TRANSCRIPT_INVALID", "音声認識結果の時刻または信頼度が不正です。");
             return segments;
         }
         catch (FatException) { throw; }

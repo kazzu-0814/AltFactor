@@ -198,9 +198,14 @@ public static class AviUtl2ObjectTemplateParser
                 await stream.WriteAsync(body, cancellationToken);
                 await stream.FlushAsync(cancellationToken);
             }
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporary, path, true);
         }
-        finally { File.Delete(temporary); }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) { Typography.Log(ex.GetType()); }
+        }
     }
 
     private static string Trim(string line) => line.TrimEnd('\r', '\n');

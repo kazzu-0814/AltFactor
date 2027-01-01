@@ -117,7 +117,7 @@ class RecognitionService:
             if device != "cuda" or error.code not in ("ATT_MODEL_LOAD_FAILED","TRANSCRIPTION_FAILED"):
                 raise
             from dataclasses import replace
-            emit("status",message=f"Whisper CUDA失敗 → CPUで再開 {error}")
+            emit("status",message=f"Whisper CUDA失敗 → CPUで再開 {error.code}")
             _choices.clear()
             device, compute_type = "cpu","int8"
             options = replace(options,device=device,compute_type=compute_type,gpu_index=0)

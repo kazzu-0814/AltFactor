@@ -8,6 +8,8 @@ public sealed class LocalMcp(EditSession session, string[] selection)
 {
     static readonly JsonSerializerOptions Wire = new() { Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private int calls;
+    // Only successful history changes need replay protection. Plans already check revision.
+    private readonly HashSet<(string Name, string Id)> historyRequests = new();
     private string? preview;
     private bool initialized;
     private static readonly string[] Names = ["get_fonts","get_styles","get_project_info","get_selected_objects","get_subtitles","get_available_effects","validate_edit_plan","preview_edit_plan","apply_edit_plan","undo_edit","redo_edit"];
@@ -81,7 +83,7 @@ public sealed class LocalMcp(EditSession session, string[] selection)
             if(method=="initialize")
             {
                 initialized=true;
-                result=new { protocolVersion="2025-06-18", capabilities=new { tools=new {} },serverInfo=new { name="altfactor",version="2.0.6-rc.8" } };
+                result=new { protocolVersion="2025-06-18", capabilities=new { tools=new {} },serverInfo=new { name="altfactor",version="2.0.6-rc.10" } };
             }
             else if(method=="ping") result=new {};
             else if(!initialized) return Fail(-32600,"Initialize first");
@@ -94,7 +96,12 @@ public sealed class LocalMcp(EditSession session, string[] selection)
                 bool isError=false;
                 try
                 {
-                    var value=Call(p.GetProperty("name").GetString()!,args);
+                    var name=p.GetProperty("name").GetString()!;
+                    var history=name is "undo_edit" or "redo_edit";
+                    var request=(name, key.ValueKind==JsonValueKind.String ? "s"+key.GetString() : key.GetRawText());
+                    if(history && historyRequests.Contains(request)) throw new InvalidDataException("DUPLICATE_REQUEST");
+                    var value=Call(name,args);
+                    if(history) historyRequests.Add(request);
                     text=value as string ?? JsonSerializer.Serialize(value, Wire);
                     if(text.Length>300000) throw new InvalidDataException("RESULT_SIZE");
                 }
@@ -131,7 +138,7 @@ public sealed class LocalMcp(EditSession session, string[] selection)
         if(!Guid.TryParseExact(key,"N",out _)) throw new InvalidDataException();
         using var pipe=new NamedPipeClientStream(".","AltFactor-"+key,PipeDirection.InOut,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
         await pipe.ConnectAsync(5000);
-        using var input=new StreamReader(pipe,Encoding.UTF8);
+        using var input=new StreamReader(pipe,new UTF8Encoding(false,true),detectEncodingFromByteOrderMarks:false);
         using var output=new StreamWriter(pipe,new UTF8Encoding(false)){AutoFlush=true};
         Console.InputEncoding=Console.OutputEncoding=new UTF8Encoding(false);
         while(await Line(Console.In,70000,CancellationToken.None) is { } line)
@@ -152,11 +159,12 @@ public sealed class LocalMcp(EditSession session, string[] selection)
             status("接続待ち");
             await pipe.WaitForConnectionAsync(token);
             initialized=false;
+            historyRequests.Clear();
             preview=null;
             status("接続中");
             try
             {
-                using var input=new StreamReader(pipe,Encoding.UTF8);
+                using var input=new StreamReader(pipe,new UTF8Encoding(false,true),detectEncodingFromByteOrderMarks:false);
                 using var output=new StreamWriter(pipe,new UTF8Encoding(false)){AutoFlush=true};
                 while(!token.IsCancellationRequested)
                 {
@@ -170,9 +178,10 @@ public sealed class LocalMcp(EditSession session, string[] selection)
                     status($"接続中 • {calls}/128");
                 }
             }
-            catch(IOException) {}
-            catch(InvalidDataException) {}
-            catch(OperationCanceledException) when(!token.IsCancellationRequested) {}
+            catch(DecoderFallbackException e) { Typography.Log(e.GetType()); status("受信文字コード不正"); }
+            catch(IOException e) { Typography.Log(e.GetType()); status("通信切断"); }
+            catch(InvalidDataException e) { Typography.Log(e.GetType()); status("受信サイズ超過"); }
+            catch(OperationCanceledException) when(!token.IsCancellationRequested) { status("接続タイムアウト"); }
         }
     }
 }

@@ -10,7 +10,7 @@ import wave
 
 from .errors import AttError
 from .progress import emit
-from .cancellation import throw_if_cancelled
+from .cancellation import OperationCancelledError, throw_if_cancelled
 from .model_service import MODEL_REPOS, model_path, validate
 
 FILLERS = ("あのー", "そのー", "えっと", "うーん", "えー", "あの", "その", "まあ", "なんか")
@@ -127,9 +127,11 @@ class FasterWhisperRecognizer:
                                                   word_timestamps=self.options.word_timestamps,
                                                   condition_on_previous_text=self.options.condition_on_previous_text,
                                                   initial_prompt=self.options.initial_prompt or None)
+        except OperationCancelledError:
+            raise
         except Exception as error:
             if self.options.device == "auto" and device == "cuda":
-                emit("status", message=f"CUDAの初期化に失敗したためCPU/int8で再試行します: {error}")
+                emit("status", message=f"CUDAの初期化に失敗したためCPU/int8で再試行します: {type(error).__name__}")
                 try:
                     device, compute = "cpu", "int8"
                     fallback_key = (str(local_model.resolve()), device, compute, self.options.cpu_threads, self.options.gpu_index)
@@ -195,6 +197,8 @@ class FasterWhisperRecognizer:
                          estimated_remaining_seconds=round(remaining, 1) if remaining is not None else None,
                          message="音声を認識しています")
                     yield item
+            except OperationCancelledError:
+                raise
             except Exception as error:
                 raise AttError("TRANSCRIPTION_FAILED", f"音声認識に失敗しました: {error}") from error
 

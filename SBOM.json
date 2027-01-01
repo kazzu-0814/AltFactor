@@ -6,7 +6,7 @@
     "component": {
       "type": "application",
       "name": "AltFactor",
-      "version": "2.0.6-RC8"
+      "version": "2.0.6-RC10"
     }
   },
   "components": [
@@ -558,9 +558,9 @@
     },
     {
       "name": "AviUtl2FAT.App",
-      "version": "2.0.6-rc.8",
+      "version": "2.0.6-rc.10",
       "type": "library",
-      "purl": "pkg:nuget/AviUtl2FAT.App@2.0.6-rc.8"
+      "purl": "pkg:nuget/AviUtl2FAT.App@2.0.6-rc.10"
     },
     {
       "name": "Humanizer.Core",
@@ -584,9 +584,9 @@
     },
     {
       "name": "AviUtl2FAT.Core",
-      "version": "2.0.6-rc.8",
+      "version": "2.0.6-rc.10",
       "type": "library",
-      "purl": "pkg:nuget/AviUtl2FAT.Core@2.0.6-rc.8"
+      "purl": "pkg:nuget/AviUtl2FAT.Core@2.0.6-rc.10"
     },
     {
       "name": "FFmpeg",
@@ -918,7 +918,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "5752c62a141941780ccdf532b1e3dee3b67f9f0ded740eb69b94545aa9451632"
+          "content": "2f0759c0c3281d6088f50628969cddbaf468aca3fde61b4cca06b48c3a59e84f"
         }
       ]
     },
@@ -928,7 +928,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "035b4ef976c66c32b8a3bda56dc76854ac23348d697a3f5632c71fbc6d9344e1"
+          "content": "968ca95f90b469237e2339d2f5bd06b0d181381a178b19f1e537b14f7aa6e29d"
         }
       ]
     },
@@ -938,7 +938,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "a4793a59b83846ab8ae7e0ad263aa9485831456c880c22fb75558fe04d959e23"
+          "content": "a49dace57a1b7c7fc123d0162c6787faf0f26120be188344ecc1f487367e3eb8"
         }
       ]
     },
@@ -958,7 +958,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "998f422db6291b175b19a32523a77b53e55c25792027302a067a964fe060fc2d"
+          "content": "813d7a4f3465d9caf287528598c6ac07e84d26f30f34350351e4a4ae1eda8960"
         }
       ]
     },
@@ -968,7 +968,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "58e95899cb594b3fe154a608bb8a99726d7cc5f05cfaa3c5cb2fa7e57d2dc444"
+          "content": "a9d744dc5d448157c87a8496c691a2864a3a912eeeb1fe8237ca800e8e7f0151"
         }
       ]
     },
@@ -978,7 +978,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d9ae1f9a18efaa11dc9595825b81f2139453090caab5a6d034ff276adcf94b26"
+          "content": "f70fe540067bdd7e9d7c56beeadd5ee125102909a832c423e53839993379fe9a"
         }
       ]
     },
@@ -988,7 +988,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "4cb47dc07f407bc9b5b39b1c5c42661587d8451c207bddf6e03d1b8428c4dcd7"
+          "content": "3f593ba7e64435d5778403799a263ba3b0434ed90b08b9aacee8500e66a2b681"
         }
       ]
     },
@@ -1008,7 +1008,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b571a571d090caff47f6a9d262fa3bc9da85efc10e8765214b9214fb5ba50237"
+          "content": "4c5f06bcef8829b1a5daa7efe861ceba1e1d2e66511e21693fe6419e6721a5bd"
         }
       ]
     },
@@ -1028,7 +1028,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "4cccc41e7cf1b29547a879548138fd43addf7eac729e05de93b28eb2b3bc4472"
+          "content": "5b04d897ba1fa3c67d61c9fa5d8c610e85c033d97619a74af0b5ef7839447578"
         }
       ]
     },
@@ -1488,7 +1488,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "667996b4c599c344e1b5304487925c158b4d0c66e3b211d06e35ed19f22ceaa3"
+          "content": "49a2007fc898bcf0afba7830e4140c4eccfa13ed6b7ff93342217d747b478b4d"
         }
       ]
     },
@@ -1498,7 +1498,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f22a9ab85d9c8227c14958bf68b63126fc550775828557e264b1b338842cccd4"
+          "content": "eadadc6f6255bed66e0d44d1839ee8c654cf8d09deec3f1cd90f459c8f6313d7"
         }
       ]
     },
@@ -1508,7 +1508,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e5fd6d1d8d127cab44a2bd954ac7a8afca615d5c408ecd9247dde5c72d5a09d3"
+          "content": "236fa222e394fcddabafe089a515d7157746f133bda3958e8e896859ab62a531"
         }
       ]
     },
@@ -1678,7 +1678,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c1c419c88613334419bb89dea6c4b72c01b99c0a302f6bbe225c8c7cad0c066c"
+          "content": "3dffb8d1ebd4bc61cc2da63baa908dbe554517a6ee11829519894718b72de422"
         }
       ]
     },
@@ -2071,6 +2071,62 @@
           "content": "a9cd791a6f2439f13042effa8ac18904910510ac923d30771b5fed16d58c3df2"
         }
       ]
+    },
+    {
+      "type": "file",
+      "name": "release/RC10.iss",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4c3c71cb23e317f74810074a822133fd8230de9068c3785d6fa8bb646f3777bf"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "release/desktop.ps1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f1184684f6f980fc0bdfe2be3f8886b91cfef8c1dbe5e5a2f6eb987606cfc9b8"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "release/backup.iss",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "83dd754d2ee9bbfa00ec96ae3f31c4fcda9ab7a7b4463d340f53063ec6bce3db"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "AviUtl2FAT.Worker",
+      "version": "2.0.6-rc.10"
+    },
+    {
+      "type": "library",
+      "scope": "optional",
+      "name": "nvidia_cublas_cu12",
+      "version": "12.9.2.10",
+      "description": "QA only, not bundled"
+    },
+    {
+      "type": "library",
+      "scope": "optional",
+      "name": "nvidia_cuda_runtime_cu12",
+      "version": "12.9.79",
+      "description": "QA only, not bundled"
+    },
+    {
+      "type": "library",
+      "scope": "optional",
+      "name": "nvidia_cudnn_cu12",
+      "version": "9.29.0.40",
+      "description": "QA only, not bundled"
     }
   ]
 }
